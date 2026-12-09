@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Team — {{ site.name }}{% endblock %}
+{% block description %}The people behind M@TE, how to submit a model and how to get in touch.{% endblock %}
+
+{% block main %}
+<main class="wrap page">
+  <div class="page-head">
+    <h1>The M@TE team</h1>
+    <p class="lead"><b>Model Atlas of the Earth (M@TE)</b> is developed by an international team of scientists and professional software developers in the School of Geosciences at the University of Sydney, with contributions from the Sydney Informatics Hub, National Computational Infrastructure (NCI) and AuScope.</p>
+  </div>
+
+  <div class="page-body">
+    <div class="page-main"><div class="team">
+      <article class="person"><img loading="lazy" src="{{ root }}images/people/sara-polanco.jpg" alt=""><div><h3>Sara Polanco</h3><p>Founder and Lead of the M@TE Team</p><a href="https://orcid.org/0000-0002-1270-4377">ORCID 0000-0002-1270-4377</a></div></article>
+      <article class="person"><img loading="lazy" src="{{ root }}images/people/julian-giordani.jpg" alt=""><div><h3>Julian Giordani</h3><p>Research Software Engineer</p><a href="https://orcid.org/0000-0003-4515-9296">ORCID 0000-0003-4515-9296</a></div></article>
+      <article class="person"><img loading="lazy" src="{{ root }}images/people/dan_sandiford.png" alt=""><div><h3>Dan Sandiford</h3><p>Research Fellow (Earth Data and Processes)</p><a href="https://orcid.org/0000-0002-2207-6837">ORCID 0000-0002-2207-6837</a></div></article>
+      <article class="person"><img loading="lazy" src="{{ root }}images/people/ben-mather.jpg" alt=""><div><h3>Ben Mather</h3><p>Computational Geophysicist</p></div></article>
+      <article class="person"><img loading="lazy" src="{{ root }}images/people/rebecca-farrington.jpg" alt=""><div><h3>Rebecca Farrington</h3><p>Director of Research Data Systems at AuScope</p><a href="https://orcid.org/0000-0002-2594-6965">ORCID 0000-0002-2594-6965</a></div></article>
+      <article class="person"><img loading="lazy" src="{{ root }}images/people/lauren-ilano.jpg" alt=""><div><h3>Lauren Ilano</h3><p>Research Assistant and Undergraduate</p></div></article>
+      <article class="person"><img loading="lazy" src="{{ root }}images/people/chris-alfonso.png" alt=""><div><h3>Chris Alfonso</h3><p>Research Assistant and PhD candidate</p><a href="https://orcid.org/0009-0009-6438-2945">ORCID 0009-0009-6438-2945</a></div></article>
+      <article class="person"><img loading="lazy" src="{{ root }}images/people/andres-rodriguez-corcho.jpg" alt=""><div><h3>Andres Rodriguez-Corcho</h3><p>Research Assistant</p><a href="https://orcid.org/0000-0002-1521-7910">ORCID 0000-0002-1521-7910</a></div></article>
+      <article class="person"><img loading="lazy" src="{{ root }}images/people/tim-white.jpeg" alt=""><div><h3>Tim White</h3><p>Data Science Software Engineer</p></div></article>
+      <article class="person"><img loading="lazy" src="{{ root }}images/people/xiaodong-qin.png" alt=""><div><h3>Xiaodong Qin</h3><p>Developer of GPlates</p></div></article>
+    </div></div>
+
+    <aside class="page-side side" id="contact" aria-label="Contact">
+      <div class="panel">
+        <p class="label">Submit a model</p>
+        <p>M@TE accepts model submissions via GitHub. Open an issue in the submission repository and use the structured template to describe your model: title, abstract, creator ORCIDs, publication DOI, software, research tags and links to model files.</p>
+        <p>Submissions are currently <b>by invitation only</b>, as M@TE is being intentional about showcasing a diverse and representative set of models.</p>
+        <a class="btn" href="https://github.com/ModelAtlasofTheEarth/model-submission">Model submission repository</a>
+      </div>
+      <div class="panel">
+        <p class="label">Get in touch</p>
+        <p>For general enquiries about M@TE, open a GitHub Discussion or Issue in the main repository.</p>
+        <p>Join the growing community of researchers building reproducible, reusable geoscientific models.</p>
+        <a class="btn ghost" href="https://github.com/ModelAtlasofTheEarth/mate-website">M@TE on GitHub</a>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

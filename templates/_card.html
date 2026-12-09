@@ -1,0 +1,12 @@
+{# One model as a card: a picture above its credit, title, topics and DOI. #}
+{% macro card(m, root) %}
+<a class="card" href="{{ root }}{{ m.page }}" data-year="{{ m.year or 0 }}" data-title="{{ m.title }}" data-topics="{{ m.topics | join('|') }}" data-text="{{ m.search_text }}">
+  <div class="thumb{% if not m.thumb %} noimg{% endif %}">{% if m.thumb %}<img loading="lazy" width="800" height="500" src="{{ root }}{{ m.thumb }}" alt="">{% endif %}</div>
+  <div class="body">
+    <p class="byline"><b>{{ m.who }}</b>{% if m.year %} · {{ m.year }}{% endif %}</p>
+    <h3>{{ m.title }}</h3>
+    {% if m.tags %}<ul class="tags">{% for tag in m.tags[:card_tags] %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
+    {% if m.doi %}<p class="doi">doi:{{ m.doi }}</p>{% endif %}
+  </div>
+</a>
+{% endmacro %}

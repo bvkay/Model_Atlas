@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}{{ m.title }} — {{ site.name }}{% endblock %}
+{% block description %}{{ m.summary }}{% endblock %}
+
+{% block head_extra %}
+{% if m.landing_image_url.startswith('http') %}
+<meta property="og:image" content="{{ m.landing_image_url }}">
+{% endif %}
+{% if m.doi %}
+<meta name="citation_doi" content="{{ m.doi }}">
+{% endif %}
+<script type="application/ld+json">
+{{ m.jsonld | safe }}
+</script>
+{% endblock %}
+
+{% block styles %}
+{% if m.has_viewer %}
+<link rel="stylesheet" href="{{ root }}static/viewer.css">
+{% endif %}
+{% endblock %}
+
+{% block body_attributes %}{% if m.has_viewer %} data-volumes="{{ root }}static/volumes/"{% endif %}{% endblock %}
+
+{% block main %}
+<main class="wrap">
+  <p class="crumbs"><a href="{{ root }}index.html">Models</a> / {{ m.slug }}</p>
+
+  <div class="model-head">
+    <h1>{{ m.title }}</h1>
+    <p class="byline"><b>{{ m.names | join(', ') }}</b>{% if m.year %} · {{ m.year }}{% endif %}</p>
+  </div>
+
+  {% if m.has_viewer %}
+  {% include "_viewer.html" %}
+  {% endif %}
+
+  <div class="model-layout">
+    <div>
+      {% if m.animation_url %}
+      <figure class="panel lead-fig">
+        {% if m.animation_kind == 'image' %}
+        <img src="{{ m.animation_url }}" alt="{{ m.animation_caption or 'Model animation' }}" onerror="this.closest('figure').remove()">
+        {% else %}
+        <video controls muted loop playsinline preload="metadata"{% if m.landing_image_url %} poster="{{ m.landing_image_url }}"{% endif %}>
+          <source src="{{ m.animation_url }}">
+        </video>
+        {% endif %}
+        {% if m.animation_caption %}<figcaption>{{ m.animation_caption }}</figcaption>{% endif %}
+      </figure>
+      {% elif m.landing_image_url %}
+      <figure class="panel lead-fig">
+        <img src="{{ m.landing_image_url }}" alt="{{ m.landing_image_caption }}" onerror="this.closest('figure').remove()">
+        {% if m.landing_image_caption %}<figcaption>{{ m.landing_image_caption }}</figcaption>{% endif %}
+      </figure>
+      {% endif %}
+
+      {% if m.description %}
+      <div class="panel">
+        <p class="label" style="margin-bottom:8px">Snapshot</p>
+        <p class="snapshot pre">{{ m.description }}</p>
+      </div>
+      {% endif %}
+
+      <div class="tabs" role="tablist" id="record-tabs">
+        <button role="tab" aria-selected="true" data-p="science">Science overview</button>
+        <button role="tab" aria-selected="false" data-p="software">Model &amp; software</button>
+        <button role="tab" aria-selected="false" data-p="meta">Metadata</button>
+      </div>
+
+      <section class="panel tabpanel" id="p-science">
+        <h2>Associated publication</h2>
+        {% if m.publication.title %}
+        <p>{{ m.publication.authors | map(attribute='full_name') | select | join(', ') }}{% if m.publication.date %} ({{ m.publication.date }}){% endif %}. <i>{{ m.publication.title }}.</i>
+          {% if m.publication.doi %}<a href="{{ m.publication.doi | doi_url }}">doi:{{ m.publication.doi }}</a>{% endif %}</p>
+        {% else %}
+        <p>Publication information not available.</p>
+        {% endif %}
+        {% if m.abstract %}
+        <h2>Abstract</h2>
+        <p class="pre">{{ m.abstract }}</p>
+        {% endif %}
+        {% if m.graphic_abstract_url %}
+        <figure>
+          <img loading="lazy" src="{{ m.graphic_abstract_url }}" alt="Graphic abstract" onerror="this.closest('figure').remove()">
+          {% if m.graphic_abstract_caption %}<figcaption style="padding-left:0">{{ m.graphic_abstract_caption }}</figcaption>{% endif %}
+        </figure>
+        {% endif %}
+      </section>
+
+      <section class="panel tabpanel" id="p-software" hidden>
+        <h2>Software</h2>
+        {% for sw in m.software %}
+        <p>{{ sw.name }}{% if sw.version %} {{ sw.version }}{% endif %}
+          {% if sw.doi %} · <a href="{{ sw.doi | doi_url }}">doi:{{ sw.doi }}</a>{% elif sw.url %} · <a href="{{ sw.url }}">{{ sw.url }}</a>{% endif %}
+          {% if sw.repository and sw.repository != sw.url %} · <a href="{{ sw.repository }}">Repository</a>{% endif %}</p>
+        {% else %}
+        <p>Software information not available.</p>
+        {% endfor %}
+        {% if m.model_links %}
+        <h2>Model links</h2>
+        {% for link in m.model_links %}
+        <p><a href="{{ link }}">{{ link }}</a></p>
+        {% endfor %}
+        {% endif %}
+        {% if m.model_input_notes %}
+        <h2>Input notes</h2>
+        <p class="pre">{{ m.model_input_notes }}</p>
+        {% endif %}
+        {% if m.model_setup_image_url %}
+        <h2>Model setup</h2>
+        <figure>
+          <img loading="lazy" src="{{ m.model_setup_image_url }}" alt="{{ m.model_setup_image_caption }}" onerror="this.closest('figure').remove()">
+          {% if m.model_setup_image_caption %}<figcaption style="padding-left:0">{{ m.model_setup_image_caption }}</figcaption>{% endif %}
+        </figure>
+        {% endif %}
+        {% if m.dataset_notes %}
+        <h2>Output notes</h2>
+        <p class="pre">{{ m.dataset_notes }}</p>
+        {% endif %}
+      </section>
+
+      <section class="panel tabpanel" id="p-meta" hidden>
+        {% if m.repo_url %}
+        <h2>M@TE submission</h2>
+        <p><a href="{{ m.repo_url }}">{{ m.repo_url | replace('https://', '') }}</a></p>
+        {% endif %}
+        {% if m.licence_url %}
+        <h2>Licence</h2>
+        <p><a href="{{ m.licence_url }}">{{ m.licence_name or m.licence_url }}</a></p>
+        {% endif %}
+        {% if m.funders %}
+        <h2>Funding</h2>
+        <p>{{ m.funders | map(attribute='name') | join(', ') }}</p>
+        {% endif %}
+        {% if m.tags %}
+        <h2>Research tags</h2>
+        <ul class="tags">{% for tag in m.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <p class="label">Cite this model</p>
+        {% if m.credit_text %}
+        <p class="cite" id="cite">{{ m.credit_text }}</p>
+        <button class="btn ghost" id="copy-cite" type="button">Copy citation</button>
+        {% else %}
+        <p>See the model's repository for how to cite it.</p>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <p class="label">Get the model</p>
+        {% if m.dataset_nci_url %}<a class="btn" href="{{ m.dataset_nci_url }}">Output data at NCI</a>{% endif %}
+        {% if m.model_links %}<a class="btn ghost" href="{{ m.model_links[0] }}">Code and inputs</a>{% endif %}
+        {% if m.repo_url %}
+        <a class="btn ghost" href="{{ m.repo_url }}">M@TE record on GitHub</a>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <dl class="kv">
+          <div><dt>M@TE DOI</dt><dd class="mono">{% if m.doi %}<a href="{{ m.doi | doi_url }}">{{ m.doi }}</a>{% else %}Not verified{% endif %}</dd></div>
+          {% if m.publication.doi %}<div><dt>Publication DOI</dt><dd class="mono"><a href="{{ m.publication.doi | doi_url }}">{{ m.publication.doi }}</a></dd></div>{% endif %}
+          {% if m.software %}<div><dt>Software</dt><dd>{% for sw in m.software %}{{ sw.name }}{% if sw.version %} {{ sw.version }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd></div>{% endif %}
+          {% if m.tags %}<div><dt>Topics</dt><dd><ul class="tags">{% for tag in m.tags %}<li>{{ tag }}</li>{% endfor %}</ul></dd></div>{% endif %}
+          <div><dt>Creators</dt><dd><ul class="people">{% for name in m.names %}<li>{% if name in m.orcids %}<a href="https://orcid.org/{{ m.orcids[name] }}">{{ name }}</a>{% else %}{{ name }}{% endif %}</li>{% endfor %}</ul></dd></div>
+        </dl>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+{% if m.has_viewer %}
+<script src="https://unpkg.com/vtk.js@34.16.3/vtk.js"></script>
+<script src="{{ root }}static/viewer/viewkit.js"></script>
+<script src="{{ root }}static/viewer/fit.js"></script>
+<script src="{{ root }}static/viewer/section2d.js"></script>
+<script src="{{ root }}static/viewer/viewer3d.js"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,152 @@
+{# The model viewer: control panel, picture and, for inversions, the model fit panel. #}
+  <div class="app" id="app" data-scene="{{ m.slug }}">
+    <aside class="cp" aria-label="Viewer controls">
+      <div class="cp-data">
+        <div class="grp" id="preset-row"><span class="label">Author's views</span><select id="preset" aria-label="Author's views"></select></div>
+        <div class="grp" id="field-row"><span class="label">Show</span><select id="field" aria-label="Field"></select></div>
+        <div class="grp" id="time-row">
+          <div class="line2"><span class="label">Time</span><output id="t-o" class="push"></output></div>
+          <div class="line2"><button class="btn ghost" id="play" type="button" style="padding:5px 12px">Play</button><input type="range" id="t" min="0" max="0" step="1" aria-label="Time step" style="flex:1;width:auto"></div>
+        </div>
+      </div>
+
+      <div class="tabs3" role="tablist" id="tabs">
+        <button role="tab" aria-selected="true" data-p="view">View</button>
+        <button role="tab" aria-selected="false" data-p="extent">Extent</button>
+        <button role="tab" aria-selected="false" data-p="slices" id="tab-slices">Slices</button>
+        <button role="tab" aria-selected="false" data-p="volume" id="tab-volume">Volume</button>
+        <button role="tab" aria-selected="false" data-p="colour">Colour</button>
+      </div>
+
+      <!-- View: where you look from, and what is drawn around the model -->
+      <section class="pane" id="pane-view">
+        <div class="grp">
+          <span class="label">Look from</span>
+          <div class="views" id="views" role="group" aria-label="View direction">
+            <button type="button" data-v="oblique">Oblique</button>
+            <button type="button" data-v="above">Above</button>
+            <button type="button" data-v="south">South</button>
+            <button type="button" data-v="north">North</button>
+            <button type="button" data-v="east">East</button>
+            <button type="button" data-v="west">West</button>
+          </div>
+        </div>
+        <div class="grp">
+          <div class="line2"><span>Vertical exaggeration</span>
+            <select id="ve" class="push" style="width:74px" aria-label="Vertical exaggeration"><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="5">×5</option><option value="10">×10</option></select></div>
+          <p class="help" id="ve-note"></p>
+        </div>
+        <div class="grp">
+          <div class="line2"><label><input type="checkbox" id="on-outline" checked> Model outline</label></div>
+          <div class="line2" id="walls-tick"><label><input type="checkbox" id="on-walls"> Walls and floor</label></div>
+          <div class="line2"><label><input type="checkbox" id="on-axes" checked> Axes and distances (km)</label></div>
+          <div class="line2" style="padding-left:22px"><label><input type="checkbox" id="on-grid" checked> Grid lines</label></div>
+          <div class="line2" id="sites-tick"><label><input type="checkbox" id="on-sites" checked> MT sites <span class="val" id="n-sites"></span></label></div>
+          <div class="line2" id="sitefit-tick" style="padding-left:22px"><label><input type="checkbox" id="on-sitefit"> Colour by model fit</label></div>
+          <div class="line2" id="compass-row"><span>Direction marker</span>
+            <select id="compass" class="push" style="width:104px" aria-label="Direction marker"><option value="cube">Cube</option><option value="arrows">Arrows</option><option value="off">Off</option></select></div>
+          <p class="help key" id="arrow-key" hidden></p>
+        </div>
+      </section>
+
+      <!-- Extent: trim the model in from any side -->
+      <section class="pane" id="pane-extent" hidden>
+        <div class="grp">
+          <span class="label">Cut in from (km)</span>
+          <div class="line2"><span id="cut-w-l">West</span><input type="number" class="num push" id="cut-w" min="0" step="any" value="0" aria-label="Cut in from the west, kilometres"></div>
+          <div class="line2"><span id="cut-e-l">East</span><input type="number" class="num push" id="cut-e" min="0" step="any" value="0" aria-label="Cut in from the east, kilometres"></div>
+          <div class="line2" id="cut-s-row"><span id="cut-s-l">South</span><input type="number" class="num push" id="cut-s" min="0" step="any" value="0" aria-label="Cut in from the south, kilometres"></div>
+          <div class="line2" id="cut-n-row"><span id="cut-n-l">North</span><input type="number" class="num push" id="cut-n" min="0" step="any" value="0" aria-label="Cut in from the north, kilometres"></div>
+          <div class="line2"><span>Top</span><input type="number" class="num push" id="cut-t" min="0" step="any" value="0" aria-label="Cut down from the top, kilometres"></div>
+          <div class="line2"><span>Bottom</span><input type="number" class="num push" id="cut-b" min="0" step="any" value="0" aria-label="Cut up from the bottom, kilometres"></div>
+          <output id="cut-o"></output><span class="err" id="cut-err" role="alert"></span>
+          <div class="line2"><button class="btn ghost" id="cut-reset" type="button" style="padding:5px 12px">Show whole model</button></div>
+        </div>
+        <p class="help">Each number trims that far in from its side. Slices, the solid body, surfaces and axes all follow the trimmed box.</p>
+      </section>
+
+      <!-- Slices: flat cuts through the model -->
+      <section class="pane" id="pane-slices" hidden>
+        <div class="grp" id="k-ctl">
+          <div class="line2"><label><input type="checkbox" id="on-k" checked> <b>Depth slice</b></label><output id="k-o" class="push"></output></div>
+          <input type="range" id="k" min="0" step="1" aria-label="Depth slice position">
+          <div class="line2"><span>Opacity</span><span class="push"><input type="number" class="num pc" id="op-k" min="10" max="100" step="10" value="100" aria-label="Depth slice opacity, percent"> %</span></div>
+        </div>
+        <div class="grp" id="i-ctl">
+          <div class="line2"><label><input type="checkbox" id="on-i"> <b id="i-name"></b></label><output id="i-o" class="push"></output></div>
+          <input type="range" id="i" min="0" step="1" aria-label="Section position">
+          <div class="line2"><span>Opacity</span><span class="push"><input type="number" class="num pc" id="op-i" min="10" max="100" step="10" value="100" aria-label="Section opacity, percent"> %</span></div>
+        </div>
+        <div class="grp" id="j-ctl">
+          <div class="line2"><label><input type="checkbox" id="on-j" checked> <b id="j-name"></b></label><output id="j-o" class="push"></output></div>
+          <input type="range" id="j" min="0" step="1" aria-label="Section position">
+          <div class="line2"><span>Opacity</span><span class="push"><input type="number" class="num pc" id="op-j" min="10" max="100" step="10" value="100" aria-label="Section opacity, percent"> %</span></div>
+        </div>
+      </section>
+
+      <!-- Volume: a solid body between two values, and surfaces at typed values -->
+      <section class="pane" id="pane-volume" hidden>
+        <div class="grp" id="solid-ctl">
+          <div class="line2"><label><input type="checkbox" id="on-solid" checked> <b>Solid body</b></label><output id="s-o" class="push"></output></div>
+          <div class="line2"><label><input type="checkbox" id="s-min-on"> From</label><span class="push"><input class="num" id="s-min" inputmode="decimal" aria-label="Solid body minimum"> <span class="unit val"></span></span></div>
+          <div class="line2"><label><input type="checkbox" id="s-max-on"> Up to</label><span class="push"><input class="num" id="s-max" inputmode="decimal" aria-label="Solid body maximum"> <span class="unit val"></span></span></div>
+          <div class="line2"><span>Only deeper than</span><span class="push"><input type="number" class="num pc" id="s-below" min="0" step="any" value="0" aria-label="Draw the solid body only below this depth, kilometres"> km</span></div>
+          <div class="line2"><span>Opacity</span><span class="push"><input type="number" class="num pc" id="s-op" min="10" max="100" step="10" value="100" aria-label="Solid body opacity, percent"> %</span></div>
+          <span class="err" id="s-err" role="alert"></span>
+          <p class="help">Everything in the range, closed off at the edge of the model.</p>
+        </div>
+        <div class="grp" id="surf-ctl">
+          <span><b>Surfaces at</b> <span class="unit val"></span></span>
+          <input class="num" id="surf" style="width:100%" placeholder="e.g. 10, 100" aria-label="Surface values, separated by commas">
+          <div class="line2"><span>Opacity</span><span class="push"><input type="number" class="num pc" id="surf-op" min="10" max="100" step="10" value="50" aria-label="Surface opacity, percent"> %</span></div>
+          <span class="err" id="surf-err" role="alert"></span>
+          <p class="help">Up to six values, separated by commas. Each draws an open surface.</p>
+        </div>
+      </section>
+
+      <!-- Colour: the scale used by everything -->
+      <section class="pane" id="pane-colour" hidden>
+        <div class="grp">
+          <span class="label">Colour scale</span>
+          <select id="cmap" aria-label="Colour scale">
+            <option value="mt">MT rainbow (warm = low)</option>
+            <option value="jet">Jet</option>
+            <option value="Viridis (matplotlib)">Viridis</option>
+            <option value="Inferno (matplotlib)">Inferno (black – red – yellow)</option>
+            <option value="Magma (matplotlib)">Magma (black – pink – cream)</option>
+            <option value="ryb">Red – yellow – blue (red = low)</option>
+            <option value="Grayscale">Greyscale</option>
+          </select>
+          <div class="line2"><label><input type="checkbox" id="rev"> Reverse</label></div>
+        </div>
+        <div class="grp">
+          <span class="label">Limits <span class="unit" style="text-transform:none;letter-spacing:0"></span></span>
+          <div class="line2"><span>From</span><input class="num push" id="vmin" inputmode="decimal" aria-label="Scale minimum"></div>
+          <div class="line2"><span>To</span><input class="num push" id="vmax" inputmode="decimal" aria-label="Scale maximum"></div>
+          <span class="err" id="verr" role="alert"></span>
+          <div class="line2"><button class="btn ghost" id="vreset" type="button" style="padding:5px 12px">Reset</button></div>
+        </div>
+      </section>
+      <div class="cp-foot">
+        <button class="btn ghost" id="to-defaults" type="button" title="Put every setting back to how this model opens">Model defaults</button>
+        <button class="btn ghost" id="copy-settings" type="button" title="Copy the current settings as text, for setting a model's defaults">Copy settings</button>
+      </div>
+    </aside>
+
+    <div class="v3d">
+      <div id="view"></div>
+      <div class="msg" id="msg">Loading model…</div>
+      <div class="busy" id="busy" hidden>loading…</div>
+      <div class="scale">
+        <b id="scale-title"></b>
+        <div class="ramp" id="ramp"></div>
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <button class="full" id="full" type="button">Full screen</button>
+      <p class="hint">Drag to turn · right-drag or Shift-drag to move · scroll to zoom · double-click to refit</p>
+      <p class="hint" id="scene-note" hidden></p>
+    </div>
+  </div>
+
+  <!-- Model fit: only for inversions that carry a fit file. Filled by fit.js. -->
+  <section class="panel fit" id="fit" hidden></section>

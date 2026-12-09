@@ -1,0 +1,15 @@
+# Build output of scripts/build_site.py — regenerated on every build, never committed
+_site/
+
+# Saved model records and thumbnails from the last build
+/_build/
+
+# Graphics converted from PDF during the build
+/models/
+
+# macOS
+.DS_Store
+
+# Python caches
+__pycache__/
+*.pyc

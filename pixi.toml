@@ -1,0 +1,24 @@
+[workspace]
+name = "mate-website"
+version = "0.1.0"
+description = "M@TE Model Atlas of the Earth — static website built from the models' RO-Crates"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[tasks]
+build = { cmd = "python scripts/build_site.py", description = "Read the M@TE model repositories and write the website into _site/" }
+rebuild = { cmd = "python scripts/build_site.py --offline", description = "Write the website again from the model records saved by the last build, without the network" }
+serve = { cmd = "python -m http.server 8000 --directory _site", description = "Serve _site/ at http://localhost:8000" }
+heymate = { depends-on = [
+  "build",
+  "serve",
+], description = "Runs a local version of the M@TE website" }
+clean = { cmd = "rm -rf _site _build models/", description = "Remove all website material" }
+
+[dependencies]
+python = ">=3.10"
+requests = "*"
+pyyaml = "*"
+poppler = "*"
+jinja2 = "*"
+pillow = "*"

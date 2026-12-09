@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}About — {{ site.name }}{% endblock %}
+{% block description %}What M@TE is for, what you can do with it, and how it works.{% endblock %}
+
+{% block main %}
+<main class="wrap page">
+  <div class="page-head">
+    <h1>About M@TE</h1>
+    <p class="lead">M@TE is designed to meet geoscientists where they are: from educators and students using visualisations in the classroom to researchers developing and benchmarking new numerical models. It lowers the learning curve of numerical models and bridges the gap between traditional geology and numerical geosciences.</p>
+  </div>
+
+  <div class="page-body">
+    <div class="page-main prose">
+      <section id="do">
+        <h2>What you can do</h2>
+        <div class="tiles">
+          <div class="tile"><p class="label">Explore</p><h3>Explore and visualise models</h3><p>Play animations through the web interface, and use them in your teaching or to better understand Earth system concepts.</p></div>
+          <div class="tile"><p class="label">Reuse</p><h3>Download and build on models</h3><p>Access input files and configuration scripts to reproduce or expand upon simulations on your own.</p></div>
+          <div class="tile"><p class="label">Compare</p><h3>Analyse and benchmark outputs</h3><p>Compare results across models and datasets without having to recreate simulations from scratch.</p></div>
+          <div class="tile"><p class="label">Contribute</p><h3>Upload your own models</h3><p>Package code, metadata and outputs with streamlined tools. Models are stored, preserved and assigned a DOI for citation. Currently by invitation only.</p></div>
+        </div>
+      </section>
+
+      <section class="panel" id="cite">
+        <p><b>Together we build reproducible, reusable, robust models. It takes a village, so please cite the models you use.</b></p>
+        <figure><img src="{{ root }}images/Mate_trinity.jpg" alt="The M@TE trinity"></figure>
+      </section>
+
+      <section id="how">
+        <h2>How M@TE works</h2>
+        <p>M@TE combines a user-friendly experience with a robust backend built on widely adopted, sustainable infrastructure. Users browse model summaries through the website, which links to GitHub and NCI repositories for downloading code and outputs. Behind the scenes, carefully chosen tools ensure consistency, accessibility and long-term preservation.</p>
+        <div class="tiles how">
+          <div class="tile"><p class="label">Packaging</p><h3>RO-Crates</h3><p>Model metadata is packaged using the <a href="https://www.researchobject.org/ro-crate/mate">RO-Crate standard</a>, a lightweight JSON-LD format that captures rich metadata and references model components. This keeps models machine-readable and FAIR.</p></div>
+          <div class="tile"><p class="label">Submission</p><h3>GitHub</h3><p>Models are submitted through structured <a href="https://github.com/ModelAtlasofTheEarth/model-submission">GitHub issue templates</a>. Metadata is validated and enriched automatically, connecting to Crossref, DataCite and ORCID.</p></div>
+          <div class="tile"><p class="label">Showcasing</p><h3>Static website</h3><p>The website is rebuilt from each model's RO-Crate, so a model page always shows what its repository records. Pages are plain HTML, with figures, animations and, for some models, an interactive viewer.</p></div>
+          <div class="tile"><p class="label">Storage</p><h3>NCI GeoNetwork</h3><p>Model outputs are stored and preserved through NCI's <a href="https://geonetwork.nci.org.au/">GeoNetwork</a>, which supports terabyte-scale data, assigns persistent DOIs and makes models discoverable through standard catalogue services.</p></div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="page-side side">
+      <nav class="panel onpage" aria-label="On this page">
+        <p class="label">On this page</p>
+        <a href="#do">What you can do</a>
+        <a href="#cite">Cite what you use</a>
+        <a href="#how">How M@TE works</a>
+      </nav>
+      <div class="panel">
+        <p class="label">The atlas today</p>
+        <dl class="kv">
+          <div><dt>Models</dt><dd class="mono">{{ site.n_models }}</dd></div>
+          <div><dt>Contributors</dt><dd class="mono">{{ site.n_people }}</dd></div>
+          <div><dt>Years covered</dt><dd class="mono">{{ site.years }}</dd></div>
+        </dl>
+      </div>
+      <div class="panel">
+        <p class="label">Take part</p>
+        <a class="btn" href="{{ root }}index.html">Browse the models</a>
+        <a class="btn ghost" href="{{ site.submit_url }}">Submit a model</a>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}
