@@ -18,6 +18,7 @@
 <link rel="icon" type="image/png" href="{{ root }}static/logos/auscope-icon-colour.png">
 <link rel="sitemap" type="application/xml" href="{{ root }}sitemap.xml">
 <link rel="stylesheet" href="{{ root }}static/site.css">
+<script>document.documentElement.classList.add('js');</script>
 {% block styles %}{% endblock %}
 {% if site.analytics_id %}
 <script>
@@ -42,13 +43,17 @@ if (location.hostname === '{{ site.host }}') {
 <header class="site-header">
   <a class="brand" href="{{ root }}index.html"><img src="{{ root }}static/logos/auscope-icon-colour.png" alt="AuScope" width="35" height="36">
     <span class="wordmark" role="img" aria-label="M@TE">M<span class="at"></span>TE</span></a>
+  {# On a narrow screen "Models" stays in the header and the rest drop down from the menu button. #}
   <nav class="nav" aria-label="Main">
-    <a href="{{ root }}index.html"{% if here == 'models' %} aria-current="page"{% endif %}>Models</a>
-    <a href="{{ root }}news/index.html"{% if here == 'news' %} aria-current="page"{% endif %}>News</a>
-    <a href="{{ root }}about.html"{% if here == 'about' %} aria-current="page"{% endif %}>About</a>
-    <a href="{{ root }}team.html"{% if here == 'team' %} aria-current="page"{% endif %}>Team</a>
-    <a class="plain" href="{{ site.submit_url }}">Submit a model</a>
+    <a href="{{ root }}models/index.html"{% if here == 'models' %} aria-current="page"{% endif %}>Models</a>
+    <div class="nav-more" id="site-menu">
+      <a href="{{ root }}news/index.html"{% if here == 'news' %} aria-current="page"{% endif %}>News</a>
+      <a href="{{ root }}about.html"{% if here == 'about' %} aria-current="page"{% endif %}>About</a>
+      <a href="{{ root }}team.html"{% if here == 'team' %} aria-current="page"{% endif %}>Team</a>
+      <a class="plain" href="{{ site.submit_url }}">Submit a model</a>
+    </div>
   </nav>
+  <button class="menu-button" id="menu-button" type="button" aria-label="More pages" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
   <div class="tagline">{{ site.tagline }}</div>
 </header>
 

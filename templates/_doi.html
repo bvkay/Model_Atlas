@@ -1,0 +1,15 @@
+{# A DOI as a two-part badge, in the style Zenodo uses: a grey label saying what the DOI is for
+   ("M@TE DOI", "Pub DOI", "Software DOI") and the identifier in blue, linked to doi.org. #}
+{% macro doi_badge(doi, kind) %}
+<a class="doi-badge" href="{{ doi | doi_url }}"><span class="doi-key">{{ kind }} DOI</span><span class="doi-value">{{ doi }}</span></a>
+{% endmacro %}
+
+{# The DOIs shown with a model in a list: its own, then its publication's. #}
+{% macro model_dois(m) %}
+{% if m.doi or m.publication.doi %}
+<p class="doi">
+  {% if m.doi %}{{ doi_badge(m.doi, 'M@TE') }}{% endif %}
+  {% if m.publication.doi %}{{ doi_badge(m.publication.doi, 'Pub') }}{% endif %}
+</p>
+{% endif %}
+{% endmacro %}

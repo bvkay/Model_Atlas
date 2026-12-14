@@ -39,40 +39,85 @@ a:hover { text-decoration-thickness: 2px; }
 .wordmark .at { width: 1.05em; height: 1.05em; margin: 0 .07em; background: currentColor;
   -webkit-mask: url(logos/mate-icon.svg) center / contain no-repeat; mask: url(logos/mate-icon.svg) center / contain no-repeat; }
 .nav { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+/* The links after "Models". On a wide screen they sit in the same row as it. */
+.nav-more { display: contents; }
 .nav a { display: flex; align-items: center; justify-content: center; height: 40px; min-width: 96px; padding: 0 24px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; }
 .nav a:hover { border-color: var(--accent); }
 .nav a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .nav a.plain { background: transparent; color: var(--accent); font-weight: 400; font-size: 13px; height: 31px; align-self: center; padding: 0 11px; }
 .tagline { justify-self: end; font-size: 14px; color: var(--muted); }
+/* Menu button: three bars, shown in place of the row of links on a narrow screen. */
+.menu-button { display: none; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); cursor: pointer; }
+.menu-button span { display: block; height: 2px; border-radius: 1px; background: var(--heading); }
+.menu-button[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); }
+.menu-button[aria-expanded="true"] span { background: var(--accent-ink); }
+
+/* Phones and upright tablets, the width AusMT also switches at: one slim row with the brand,
+   "Models" and the menu button. The other links drop down from the button, on the right, as
+   wide as the longest of them. Without scripts the button stays hidden and the links wrap. */
+@media (max-width: 900px) {
+  .site-header { display: flex; flex-wrap: wrap; gap: 8px; min-height: calc(52px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 8px 0 16px; }
+  .tagline { display: none; }
+  .nav { margin-left: auto; }
+  .nav > a { min-width: 0; padding: 0 16px; }
+  .js .menu-button { display: flex; }
+  .js .nav-more { display: none; position: absolute; top: 100%; right: 8px; flex-direction: column; gap: 6px; width: max-content; max-width: calc(100vw - 16px); padding: 8px; background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; box-shadow: var(--shadow); }
+  .js .nav-more.open { display: flex; }
+  .js .nav-more a, .js .nav-more a.plain { height: 44px; padding: 0 20px; font-size: 15px; align-self: stretch; }
+}
 
 /* ── Intro ── */
-.intro { padding: 28px 0 8px; }
+/* Space above and below the home page heading grows with the window: 24 px and 8 px on a
+   phone, up to 64 px and 28 px on a wide screen. */
+.intro { padding: clamp(24px, 6vw, 64px) 0 clamp(8px, 2.5vw, 28px); }
 .intro h1 { margin: 0 0 6px; font-size: 20px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--heading); }
 .intro p { margin: 0; max-width: 62ch; color: var(--text); }
-.intro .stats { margin-top: 10px; font-size: 14px; color: var(--muted); }
-.intro .stats b { color: var(--text); font-family: var(--mono); font-weight: 600; }
-
-/* ── Featured ── */
-.featured { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 20px 0 32px; box-shadow: var(--shadow); }
-.featured .fig { background: #fff; border-right: 1px solid var(--line); display: flex; align-items: center; justify-content: center; min-height: 300px; }
-.featured .fig img { width: 100%; height: 100%; max-height: 400px; object-fit: contain; }
-.featured .body { padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; }
-.featured h2 { margin: 0; font-size: 24px; line-height: 1.25; color: var(--heading); }
-.featured h2 a { color: inherit; text-decoration: none; }
-.featured h2 a:hover { text-decoration: underline; }
-.featured .cta { margin-top: auto; padding-top: 8px; }
+.stats { margin: 0; font-size: 14px; color: var(--muted); }
+.stats b { color: var(--text); font-family: var(--mono); font-weight: 600; }
 
 .btn { display: inline-block; padding: 9px 18px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font: 600 14px var(--sans); text-decoration: none; cursor: pointer; }
 .btn.ghost { background: var(--surface); color: var(--accent); border-color: var(--line); }
 .btn:hover { filter: brightness(1.15); }
 .btn.ghost:hover { filter: none; border-color: var(--accent); }
 
+/* ── A link stretched over its card, so a click anywhere on the card follows the link.
+   Other links inside (the DOI badges) are raised above it and keep their own target. ── */
+.card { position: relative; }
+.cover { color: inherit; text-decoration: none; }
+.cover::after { content: ''; position: absolute; inset: 0; }
+.cover:focus-visible { outline: 0; }
+.cover:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+.card .doi-badge { position: relative; z-index: 1; }
+
+/* ── DOI badge, in the two-part style Zenodo uses ── */
+.doi-badge { display: inline-flex; max-width: 100%; border-radius: 3px; overflow: hidden; vertical-align: middle; font: 400 11px/20px Verdana, 'DejaVu Sans', Geneva, sans-serif; color: #fff; text-decoration: none; }
+.doi-key { flex: none; padding: 0 6px; background: #555; }
+.doi-value { padding: 0 6px; background: #007ec6; overflow-wrap: anywhere; }
+a.doi-badge:hover .doi-value { background: #0a6aa6; }
+
+/* The sentence under the home page carousel. */
+.lede { max-width: 62ch; margin: 0 0 8px; font-size: 17px; line-height: 1.6; }
+
+/* ── Carousel (home page): a row of model cards, with its buttons below ──
+   --shown comes from the page; fewer fit on a narrow screen. Without site.js the row scrolls
+   sideways by hand; with it (.live) the overflow is hidden and the script moves the row. */
+.strip { --n: var(--shown); margin: 20px 0 36px; }
+.strip-view { overflow-x: auto; }
+.strip.live .strip-view { overflow: hidden; }
+.strip-track { display: flex; gap: 16px; }
+.strip-track > .card { flex: 0 0 calc((100% - (var(--n) - 1) * 16px) / var(--n)); min-width: 0; }
+@media (max-width: 900px) { .strip { --n: 2; } }
+@media (max-width: 560px) { .strip { --n: 1; } }
+.carousel-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.carousel-bar .btn { padding: 7px 14px; }
+.carousel-bar .count { margin-right: auto; }
+
 /* ── Toolbar ── */
-.toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.toolbar h2 { margin: 0 auto 0 0; font-size: 20px; color: var(--heading); }
-.toolbar h2 { font-weight: 400; }
-.toolbar input, .toolbar select { font: 400 14px var(--sans); padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); }
+.toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 28px; margin-bottom: 14px; }
+.toolbar h1 { margin: 0 auto 0 0; font-size: 30px; line-height: 1.2; color: var(--heading); }
+.toolbar input { font: 400 14px var(--sans); padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); }
 .toolbar input { width: 300px; max-width: 100%; }
+.toolbar ~ .grid { margin-bottom: 64px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
 .chip { font: 600 13px var(--sans); padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; }
 .chip:hover { border-color: var(--accent); }
@@ -93,7 +138,8 @@ a:hover { text-decoration-thickness: 2px; }
 .byline b { color: var(--text); font-weight: 600; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .tags li, .tag { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid #e3e5e4; color: var(--text); }
-.doi { font: 400 12px var(--mono); color: var(--muted); margin-top: auto; padding-top: 4px; overflow-wrap: anywhere; }
+.doi { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding-top: 4px; }
+.doi-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .empty { grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 8px; }
 
 /* ── Using M@TE ── */
@@ -144,22 +190,11 @@ figure { margin: 0; }
 .people { margin: 0; padding: 0; list-style: none; font-size: 14px; display: grid; gap: 4px; }
 
 @media (max-width: 860px) {
-  .cat { grid-template-columns: 1fr; }
-  .filters { position: static; }
-  .rowcard { grid-template-columns: 1fr; }
-  .rowcard .thumb { border-right: 0; border-bottom: 1px solid var(--line); }
-  .mrow { grid-template-columns: 44px minmax(0, 1fr); }
-  .mrow .tg, .mrow .doi { display: none; }
   .site-footer { position: static; box-shadow: none; margin-top: 32px; }
   body { padding-bottom: 0; }
   .float-logos { position: static; justify-content: center; border-radius: 0; border-width: 1px 0 0; box-shadow: none; }
-  .featured { grid-template-columns: 1fr; }
-  .featured .fig { border-right: 0; border-bottom: 1px solid var(--line); min-height: 0; }
   .model-layout { grid-template-columns: 1fr; }
-  .site-header, .site-footer { grid-template-columns: 1fr; justify-items: center; }
-  .site-header { position: static; }   /* stacked header is too tall to pin on a phone */
-  .brand, .tagline { justify-self: center; }
-  .tagline { display: none; }
+  .site-footer { grid-template-columns: 1fr; justify-items: center; }
   .site-footer .fright, .site-footer .fleft { text-align: center; }
   .wrap { padding: 0 16px; }
   .model-head h1 { font-size: 24px; }

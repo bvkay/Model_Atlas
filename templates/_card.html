@@ -1,12 +1,16 @@
-{# One model as a card: a picture above its credit, title, topics and DOI. #}
-{% macro card(m, root) %}
-<a class="card" href="{{ root }}{{ m.page }}" data-year="{{ m.year or 0 }}" data-title="{{ m.title }}" data-topics="{{ m.topics | join('|') }}" data-text="{{ m.search_text }}">
+{# One model as a card: a picture above its credit, title, topics and DOIs. A click anywhere on
+   the card opens the model, through the title's link stretched over the card (.cover in
+   site.css); the DOI badges sit above that and open their DOI. Pass slide=true for a card that
+   is one of the home page carousel's slides. #}
+{% from "_doi.html" import model_dois %}
+{% macro card(m, root, slide=false) %}
+<article class="card" data-text="{{ m.search_text }}"{% if slide %} data-slide{% endif %}>
   <div class="thumb{% if not m.thumb %} noimg{% endif %}">{% if m.thumb %}<img loading="lazy" width="800" height="500" src="{{ root }}{{ m.thumb }}" alt="">{% endif %}</div>
   <div class="body">
     <p class="byline"><b>{{ m.who }}</b>{% if m.year %} · {{ m.year }}{% endif %}</p>
-    <h3>{{ m.title }}</h3>
+    <h3><a class="cover" href="{{ root }}{{ m.page }}">{{ m.title }}</a></h3>
     {% if m.tags %}<ul class="tags">{% for tag in m.tags[:card_tags] %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
-    {% if m.doi %}<p class="doi">doi:{{ m.doi }}</p>{% endif %}
+    {{ model_dois(m) }}
   </div>
-</a>
+</article>
 {% endmacro %}

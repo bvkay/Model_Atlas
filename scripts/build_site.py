@@ -5,7 +5,8 @@ Usage (needs requests, PyYAML, Jinja2 and Pillow):
                                  [--viewer folder] [--out _site]
 
 Each model in _registry.yml is read from its repository's ro-crate-metadata.json by the functions
-in ingest_models.py, then written as a page from the templates in templates/. The home page, News,
+in ingest_models.py, then written as a page from the templates in templates/. The home page, the
+models page, News,
 About, Team, a sitemap and robots.txt are written beside them, and static/ and images/ are copied
 in.
 
@@ -32,14 +33,15 @@ a model before its repository exists, in a preview copy; the published site take
 from the registry only. Each record has the fields that fetch_models() returns.
 
 Checks, from the files written to the output folder:
-    This test fails if the home page does not hold exactly one card per registry model (plus
-    one per --extra record), if any
-    link, image, script or stylesheet address inside the site points at a file that is not
-    there, if a model page's structured data does not parse or names a different title or DOI
-    than the page shows, if a sitemap address has no file, if a viewer page names a scene, or
-    a volume, site or fit file, that is missing, or if a class used in a page has no rule in the stylesheets
-    (other than those in UNSTYLED_CLASSES). A wrong relative path, a model dropped on the way, a
-    broken template or a style rule lost from the stylesheet fails it.
+    This test fails if the models page does not hold exactly one card, or the home page carousel
+    exactly one slide, per registry model (plus one per --extra record), if any link, image,
+    script or stylesheet address inside the site points at a file that is not there, if a model
+    page's structured data does not parse or names a different title or DOI than the page shows,
+    if a sitemap address has no file, if a viewer page names a scene, or a volume, site or fit
+    file, that is missing, if a class used in a page has no rule in the stylesheets (other than
+    those in UNSTYLED_CLASSES), or if a stylesheet's braces do not pair up. A wrong relative
+    path, a model dropped on the way, a broken template, or a style rule lost from or broken in
+    the stylesheet fails it.
 """
 import argparse
 import datetime
@@ -92,7 +94,8 @@ THUMB_QUALITY = 84
 WHOLE_IMAGE = [0.0, 0.0, 1.0, 1.0]
 SUMMARY_CHARS = 300
 CARD_TAGS = 3
-FEATURED_TAGS = 6
+CAROUSEL_SHOWN = 3
+"""Cards in view at once in the home page carousel on a wide screen; fewer show on a narrow one."""
 LATEST_ON_NEWS = 3
 ORCID_PATTERN = re.compile(r"orcid\.org/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])")
 YEAR_PATTERN = re.compile(r"(?:19|20)\d{2}")
@@ -554,24 +557,25 @@ def build(models: list[dict], scenes: dict, folders: dict[str, str], out_dir: st
         "url": SITE_URL, "host": SITE_URL.split("//")[1], "name": SITE_NAME, "tagline": SITE_TAGLINE, "description": SITE_DESCRIPTION,
         "submit_url": SUBMIT_URL, "analytics_id": ANALYTICS_ID, "preview": preview, "n_models": len(models),
         "n_people": len({name for model in models for name in model["names"]}),
-        "n_topics": len(topics), "topics": sorted(topics.items()),
+        "n_topics": len(topics),
         "years": f"{min(years)}–{max(years)}" if years else "",
         "built": datetime.date.today().isoformat(),
     }
     environment = make_environment()
-    environment.globals.update(site=site, card_tags=CARD_TAGS, featured_tags=FEATURED_TAGS)
+    environment.globals.update(site=site, card_tags=CARD_TAGS, carousel_shown=CAROUSEL_SHOWN)
 
-    write_page(environment, out_dir, "index.html", "home.html", here="models", models=models)
+    write_page(environment, out_dir, "index.html", "home.html", here="home", models=models)
+    write_page(environment, out_dir, "models/index.html", "models.html", here="models", models=models)
     for model in models:
         write_page(environment, out_dir, model["page"], "model.html", here="models", m=model)
     write_page(environment, out_dir, "news/index.html", "news.html", here="news", latest=models[:LATEST_ON_NEWS])
     write_page(environment, out_dir, "about.html", "about.html", here="about")
     write_page(environment, out_dir, "team.html", "team.html", here="team")
-    # Addresses the previous site used, kept so old links and bookmarks still arrive.
-    write_page(environment, out_dir, "models/index.html", "redirect.html", here="", target="../index.html")
+    # An address the previous site used, kept so old links and bookmarks still arrive.
     write_page(environment, out_dir, "contact.html", "redirect.html", here="", target="team.html")
 
-    pages = ["index.html", *[model["page"] for model in models], "news/index.html", "about.html", "team.html"]
+    pages = ["index.html", "models/index.html", *[model["page"] for model in models],
+             "news/index.html", "about.html", "team.html"]
     write_sitemap(out_dir, pages)
     return pages
 
@@ -584,6 +588,7 @@ class _PageReader(html.parser.HTMLParser):
         self.addresses: list[str] = []
         self.classes: set[str] = set()
         self.cards = 0
+        self.slides = 0
         self.title = ""
         self.heading = ""
         self.jsonld = ""
@@ -596,8 +601,10 @@ class _PageReader(html.parser.HTMLParser):
             if values.get(key):
                 self.addresses.append(values[key])
         self.classes.update((values.get("class") or "").split())
-        if tag == "a" and "card" in (values.get("class") or "").split():
+        if tag == "article" and "card" in (values.get("class") or "").split():
             self.cards += 1
+        if "data-slide" in values:
+            self.slides += 1
         if values.get("data-scene"):
             self.scene = values["data-scene"]
         if tag in ("title", "h1"):
@@ -649,17 +656,30 @@ def check(out_dir: str, models: list[dict], scenes: dict, pages: list[str], n_ex
     problems = []
     registry = ingest_models.parse_registry(ingest_models.REGISTRY_PATH)
 
+    expected = len(registry) + n_extra
+    listing = read_page(out_dir, "models/index.html")
     home = read_page(out_dir, "index.html")
-    if home.cards != len(registry) + n_extra:
-        problems.append(f"home page has {home.cards} cards for {len(registry)} registry models "
-                        f"and {n_extra} extra records")
+    for found, what in ((listing.cards, "models page has {} cards"), (home.slides, "home page has {} slides")):
+        if found != expected:
+            problems.append(f"{what.format(found)} for {len(registry)} registry models "
+                            f"and {n_extra} extra records")
 
     written = [os.path.relpath(os.path.join(folder, name), out_dir).replace(os.sep, "/")
                for folder, _, names in os.walk(out_dir) for name in names if name.endswith(".html")]
     styles = ""
     for name in STYLESHEETS:
         with open(os.path.join(out_dir, "static", name), encoding="utf-8") as handle:
-            styles += re.sub(r"url\([^)]*\)", "", handle.read())
+            sheet = re.sub(r"/\*.*?\*/", "", handle.read(), flags=re.S)
+        # A brace too many closes nothing and makes the browser drop the rule that follows it.
+        depth = 0
+        for number, line in enumerate(sheet.split("\n"), 1):
+            depth += line.count("{") - line.count("}")
+            if depth < 0:
+                problems.append(f"static/{name}: closing brace with nothing to close, near line {number}")
+                depth = 0
+        if depth:
+            problems.append(f"static/{name}: {depth} opening brace(s) never closed")
+        styles += re.sub(r"url\([^)]*\)", "", sheet)
     styled = set(re.findall(r"\.([A-Za-z_][\w-]*)", styles)) | UNSTYLED_CLASSES
     unstyled: dict[str, str] = {}
     n_addresses = 0
@@ -711,7 +731,7 @@ def check(out_dir: str, models: list[dict], scenes: dict, pages: list[str], n_ex
     if len(locations) != len(pages):
         problems.append(f"sitemap lists {len(locations)} pages, expected {len(pages)}")
 
-    print(f"check: {home.cards} cards, {len(written)} pages, {n_addresses} local addresses, "
+    print(f"check: {listing.cards} cards, {home.slides} slides, {len(written)} pages, {n_addresses} local addresses, "
           f"{len(locations)} sitemap entries, {sum(1 for m in models if m['has_viewer'])} viewer pages")
     for problem in problems:
         print(f"  FAIL {problem}")

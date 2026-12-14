@@ -50,7 +50,9 @@ next nightly build.
 
 1. `scripts/ingest_models.py` fetches each registry model's RO-Crate and tidies it into one
    record per model.
-2. The record fills `templates/model.html`. The home page, News, About and Team come from the
+2. The record fills `templates/model.html`. The home page (a carousel of the models, in
+   random order), the models page (every model as a card, with a search), News, About and Team
+   come from the
    other templates in `templates/`.
 3. `static/` (styles, scripts, logos, viewer) and `images/` are copied in, and `sitemap.xml` and
    `robots.txt` are written.

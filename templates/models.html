@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_card.html" import card %}
+
+{% block title %}Models — {{ site.name }}{% endblock %}
+{% block description %}All {{ site.n_models }} models in the {{ site.tagline }}, with a search over titles, authors and topics.{% endblock %}
+
+{% block main %}
+<main class="wrap">
+  <div class="toolbar">
+    <h1>Models</h1>
+    <span class="count" id="count">{{ site.n_models }} of {{ site.n_models }} shown</span>
+    <input id="q" type="search" placeholder="Search title, author or topic" aria-label="Search models">
+  </div>
+  <div class="grid" id="grid">
+    {% for m in models %}
+    {{ card(m, root) }}
+    {% endfor %}
+    <p class="empty" id="empty" hidden>No models match that search.</p>
+  </div>
+</main>
+{% endblock %}

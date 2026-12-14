@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "_card.html" import card %}
-{% set newest = models[0] %}
 
 {% block head_extra %}
 <script type="application/ld+json">
@@ -12,48 +11,30 @@
 <main class="wrap">
   <section class="intro">
     <h1>{{ site.tagline }}</h1>
-    <p>{{ site.description }}</p>
-    <p class="stats"><b>{{ site.n_models }}</b> models · <b>{{ site.n_people }}</b> contributors · <b>{{ site.n_topics }}</b> topics</p>
   </section>
 
-  <article class="featured" aria-label="Latest model">
-    <div class="fig{% if not newest.landing_image_url %} noimg{% endif %}">{% if newest.landing_image_url %}<img src="{{ root ~ 'models/' ~ newest.landing_image_url if newest.landing_image_url.startswith('_graphics/') else newest.landing_image_url }}" alt="" onerror="this.parentNode.classList.add('noimg');this.remove()">{% endif %}</div>
-    <div class="body">
-      <p class="label">Latest model</p>
-      <h2><a href="{{ root }}{{ newest.page }}">{{ newest.title }}</a></h2>
-      <p class="byline"><b>{{ newest.who }}</b>{% if newest.year %} · {{ newest.year }}{% endif %}</p>
-      {% if newest.tags %}
-      <ul class="tags">{% for tag in newest.tags[:featured_tags] %}<li>{{ tag }}</li>{% endfor %}</ul>
-      {% endif %}
-      {% if newest.doi %}
-      <p class="doi">doi:{{ newest.doi }}</p>
-      {% endif %}
-      <p class="cta"><a class="btn" href="{{ root }}{{ newest.page }}">View model</a></p>
+  {# Every model is a card in one row, of which carousel_shown are in view. Without site.js the
+     row scrolls sideways by hand; with it, the row is shuffled and moves on one card at a time. #}
+  <section class="strip" id="strip" style="--shown: {{ carousel_shown }}" aria-roledescription="carousel" aria-label="Models in the atlas">
+    <div class="strip-view">
+      <div class="strip-track" id="strip-track">
+        {% for m in models %}
+        {{ card(m, root, slide=true) }}
+        {% endfor %}
+      </div>
     </div>
-  </article>
+    <div class="carousel-bar" id="carousel-bar" hidden>
+      <button class="btn ghost" id="slide-prev" type="button" aria-label="Previous model">‹</button>
+      <button class="btn ghost" id="slide-pause" type="button">Pause</button>
+      <button class="btn ghost" id="slide-next" type="button" aria-label="Next model">›</button>
+      <span class="count"></span>
+      <a class="btn" href="{{ root }}models/index.html">Browse all {{ site.n_models }} models</a>
+    </div>
+    <noscript><p><a class="btn" href="{{ root }}models/index.html">Browse all {{ site.n_models }} models</a></p></noscript>
+  </section>
 
-  <div class="toolbar" id="models">
-    <h2>All models</h2>
-    <span class="count" id="count">{{ site.n_models }} of {{ site.n_models }} shown</span>
-    <input id="q" type="search" placeholder="Search title, author or topic" aria-label="Search models">
-    <select id="topic" aria-label="Filter by topic">
-      <option value="">All topics</option>
-      {% for topic, n in site.topics %}
-      <option value="{{ topic }}">{{ topic }} ({{ n }})</option>
-      {% endfor %}
-    </select>
-    <select id="sort" aria-label="Sort models">
-      <option value="new">Newest first</option>
-      <option value="old">Oldest first</option>
-      <option value="az">Title A–Z</option>
-    </select>
-  </div>
-  <div class="grid" id="grid">
-    {% for m in models %}
-    {{ card(m, root) }}
-    {% endfor %}
-    <p class="empty" id="empty" hidden>No models match that search.</p>
-  </div>
+  <p class="lede">{{ site.description }}</p>
+  <p class="stats"><b>{{ site.n_models }}</b> models · <b>{{ site.n_people }}</b> contributors · <b>{{ site.n_topics }}</b> topics</p>
 
   <section class="uses" aria-label="Using M@TE">
     <div><p class="label">Explore</p><h3>See what a model does</h3>

@@ -23,7 +23,7 @@
 | `scripts/build_site.py` | The build: calls the ingest, makes card thumbnails, renders the templates, writes the sitemap, checks the result |
 | `scripts/ingest_models.py` | Reads `_registry.yml`, fetches each RO-Crate, converts PDF graphics, returns one normalised record per model. Writes no pages |
 | `templates/` | Jinja2 page layouts. `base.html` holds the header and footer; `model.html` is the model page; `_card.html` is a model card; `_viewer.html` is the viewer block |
-| `static/site.css`, `static/site.js` | Site styles and behaviour (catalogue search, tabs, copy citation) |
+| `static/site.css`, `static/site.js` | Site styles and behaviour (home page carousel, models page search, tabs, copy citation) |
 | `static/viewer/`, `static/viewer.css`, `static/volumes/` | The model viewer and its data |
 | `_registry.yml` | Model registry — the only file to edit when adding a model |
 | `_thumbs.json` | Optional per-model crop box for card thumbnails |
@@ -36,7 +36,7 @@
 - Templates escape HTML. Text from a crate is shown as text; it is never inserted as markup.
 - Pages link to each other and to `static/` by relative paths (`root` in the templates), so the site works from any folder.
 - Each model page carries a schema.org `Dataset` block (`dataset_jsonld()`), its own title, description and canonical address. Keep these when changing `base.html` or `model.html`.
-- Model page addresses are `models/{slug}.html`, as on the previous site. `models/index.html` and `contact.html` are redirect stubs for old links.
+- Model page addresses are `models/{slug}.html`, as on the previous site. `models/index.html` is the models page (cards and search); the home page `index.html` is a carousel of the same models. `contact.html` is a redirect stub for old links.
 
 ## Checks
 

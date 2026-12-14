@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_doi.html" import doi_badge %}
 
 {% block title %}{{ m.title }} — {{ site.name }}{% endblock %}
 {% block description %}{{ m.summary }}{% endblock %}
@@ -25,7 +26,7 @@
 
 {% block main %}
 <main class="wrap">
-  <p class="crumbs"><a href="{{ root }}index.html">Models</a> / {{ m.slug }}</p>
+  <p class="crumbs"><a href="{{ root }}models/index.html">Models</a> / {{ m.slug }}</p>
 
   <div class="model-head">
     <h1>{{ m.title }}</h1>
@@ -73,7 +74,7 @@
         <h2>Associated publication</h2>
         {% if m.publication.title %}
         <p>{{ m.publication.authors | map(attribute='full_name') | select | join(', ') }}{% if m.publication.date %} ({{ m.publication.date }}){% endif %}. <i>{{ m.publication.title }}.</i>
-          {% if m.publication.doi %}<a href="{{ m.publication.doi | doi_url }}">doi:{{ m.publication.doi }}</a>{% endif %}</p>
+          {% if m.publication.doi %}{{ doi_badge(m.publication.doi, 'Pub') }}{% endif %}</p>
         {% else %}
         <p>Publication information not available.</p>
         {% endif %}
@@ -93,7 +94,7 @@
         <h2>Software</h2>
         {% for sw in m.software %}
         <p>{{ sw.name }}{% if sw.version %} {{ sw.version }}{% endif %}
-          {% if sw.doi %} · <a href="{{ sw.doi | doi_url }}">doi:{{ sw.doi }}</a>{% elif sw.url %} · <a href="{{ sw.url }}">{{ sw.url }}</a>{% endif %}
+          {% if sw.doi %} · {{ doi_badge(sw.doi, 'Software') }}{% elif sw.url %} · <a href="{{ sw.url }}">{{ sw.url }}</a>{% endif %}
           {% if sw.repository and sw.repository != sw.url %} · <a href="{{ sw.repository }}">Repository</a>{% endif %}</p>
         {% else %}
         <p>Software information not available.</p>
@@ -163,8 +164,10 @@
 
       <div class="panel">
         <dl class="kv">
-          <div><dt>M@TE DOI</dt><dd class="mono">{% if m.doi %}<a href="{{ m.doi | doi_url }}">{{ m.doi }}</a>{% else %}Not verified{% endif %}</dd></div>
-          {% if m.publication.doi %}<div><dt>Publication DOI</dt><dd class="mono"><a href="{{ m.publication.doi | doi_url }}">{{ m.publication.doi }}</a></dd></div>{% endif %}
+          <div><dt>DOIs</dt><dd class="doi-list">
+            {% if m.doi %}{{ doi_badge(m.doi, 'M@TE') }}{% else %}<span>M@TE DOI not verified</span>{% endif %}
+            {% if m.publication.doi %}{{ doi_badge(m.publication.doi, 'Pub') }}{% endif %}
+          </dd></div>
           {% if m.software %}<div><dt>Software</dt><dd>{% for sw in m.software %}{{ sw.name }}{% if sw.version %} {{ sw.version }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd></div>{% endif %}
           {% if m.tags %}<div><dt>Topics</dt><dd><ul class="tags">{% for tag in m.tags %}<li>{{ tag }}</li>{% endfor %}</ul></dd></div>{% endif %}
           <div><dt>Creators</dt><dd><ul class="people">{% for name in m.names %}<li>{% if name in m.orcids %}<a href="https://orcid.org/{{ m.orcids[name] }}">{{ name }}</a>{% else %}{{ name }}{% endif %}</li>{% endfor %}</ul></dd></div>
