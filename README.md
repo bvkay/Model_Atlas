@@ -62,7 +62,7 @@ next nightly build.
 | Path | What it holds |
 |------|---------------|
 | `_registry.yml` | The models on the site |
-| `_thumbs.json` | Optional crop of a model's landing image for its card |
+| `_thumbs.json` | Optional crop of a model's landing image for its card, for a model with no card picture of its own |
 | `templates/` | Page layouts |
 | `static/` | Stylesheets, scripts, logos, the model viewer and its data |
 | `images/` | Pictures used by About and Team |

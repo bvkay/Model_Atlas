@@ -40,9 +40,11 @@ Checks, from the files written to the output folder:
     exactly one slide, per registry model (plus one per --extra record), if any link, image,
     script or stylesheet address inside the site points at a file that is not there, if a model
     page's structured data does not parse or names a different title or DOI than the page shows,
-    if a sitemap address has no file, if a viewer page names a scene, or a volume, site or fit
-    file, that is missing, if a class used in a page has no rule in the stylesheets (other than
-    those in UNSTYLED_CLASSES), or if a stylesheet's braces do not pair up. A wrong relative
+    if a page in the sitemap does not name exactly one sharing picture or names one on this site
+    that has no file, if a sitemap address has no file or no valid date of last change, if a
+    viewer page names a scene, or a volume, site or fit file, that is missing, if a class used
+    in a page has no rule in the stylesheets (other than those in UNSTYLED_CLASSES), or if a
+    stylesheet's braces do not pair up. A wrong relative
     path, a model dropped on the way, a broken template, or a style rule lost from or broken in
     the stylesheet fails it.
 """
@@ -81,6 +83,7 @@ SUBMIT_URL = "https://github.com/ModelAtlasofTheEarth/model-submission/issues/ne
 BUILD_DIR = os.path.join(REPO_ROOT, "_build")
 MODELS_CACHE = os.path.join(BUILD_DIR, "models.json")
 THUMBS_DIR = os.path.join(BUILD_DIR, "thumbs")
+PAGE_DATES = os.path.join(BUILD_DIR, "page_dates.json")
 THUMB_BOXES = os.path.join(REPO_ROOT, "_thumbs.json")
 TEMPLATES_DIR = os.path.join(REPO_ROOT, "templates")
 STATIC_DIR = os.path.join(REPO_ROOT, "static")
@@ -104,6 +107,10 @@ MEDIA_TIMEOUT = 120
 
 THUMB_SIZE = (800, 500)
 THUMB_QUALITY = 84
+THUMB_FILES = (".website_material/graphics/thumbnail.png", ".website_material/graphics/thumbnail.jpg")
+"""Where a model repository may keep its own card picture; the first one found is used."""
+SHARE_SIZE = (1200, 630)
+"""The shape link cards use when a page is shared."""
 WHOLE_IMAGE = [0.0, 0.0, 1.0, 1.0]
 SUMMARY_CHARS = 300
 CARD_TAGS = 3
@@ -400,40 +407,91 @@ def card_box(size: tuple[int, int], box: list[float]) -> tuple[int, int, int, in
     return round(x0), round(y0), round(x1), round(y1)
 
 
-def make_thumbnail(model: dict, boxes: dict) -> bool:
-    """Cuts a model's card thumbnail from its landing image.
+def _open_on_white(data: bytes) -> Image.Image:
+    """Opens an image, with any see-through parts shown as white."""
+    image = Image.open(io.BytesIO(data)).convert("RGBA")
+    page = Image.new("RGB", image.size, "white")
+    page.paste(image, mask=image.getchannel("A"))
+    return page
 
-    The crop is the model's box in _thumbs.json if it has one, otherwise the whole image; either
-    is trimmed about its centre to the card shape. A thumbnail already made from the same image
-    and box is kept.
+
+def fit_whole(image: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Scales an image to fit inside a white panel of the given size, with nothing cut off."""
+    scale = min(size[0] / image.width, size[1] / image.height)
+    fitted = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))), Image.LANCZOS)
+    panel = Image.new("RGB", size, "white")
+    panel.paste(fitted, ((size[0] - fitted.width) // 2, (size[1] - fitted.height) // 2))
+    return panel
+
+
+def _landing_bytes(model: dict) -> tuple[Optional[bytes], str]:
+    """Reads a model's landing image.
+
+    Returns:
+        The image bytes, or None if there is no landing image that can be read, and a text
+        that identifies them: a digest for a local copy, the address for a remote one.
+    """
+    source = model["landing_image_url"]
+    if source.startswith("_graphics/"):
+        with open(os.path.join(ingest_models.MODELS_DIR, source), "rb") as handle:
+            data = handle.read()
+        return data, hashlib.sha256(data).hexdigest()
+    if source.lower().split("?")[0].endswith(IMAGE_ENDINGS):
+        return ingest_models.fetch_raw(source, timeout=60, as_bytes=True), source
+    return None, source
+
+
+def make_thumbnail(model: dict, boxes: dict, branch: str = "main") -> bool:
+    """Makes a model's card thumbnail and the picture shown when its page is shared.
+
+    The picture is the first of these the model has:
+        1. its own card picture, one of THUMB_FILES in its repository, trimmed about its centre
+           to the card shape;
+        2. the crop of its landing image given by its box in _thumbs.json, trimmed likewise;
+        3. its whole landing image, on white.
+
+    The sharing picture is the same picture on white, at SHARE_SIZE. Both are kept if they were
+    made from the same picture by the same step.
 
     Args:
         model: The model record.
         boxes: Crop boxes by slug, from _thumbs.json.
+        branch: The branch of the model's repository that the site reads.
 
     Returns:
         True if the thumbnail exists after the call.
     """
-    source = model["landing_image_url"]
     out_path = os.path.join(THUMBS_DIR, f"{model['slug']}.jpg")
+    share_path = os.path.join(THUMBS_DIR, f"{model['slug']}_share.jpg")
     stamp_path = out_path + ".from"
-    box = boxes.get(model["slug"], WHOLE_IMAGE)
-    stamp = json.dumps([source, box])
-    if os.path.exists(out_path) and os.path.exists(stamp_path) and open(stamp_path, encoding="utf-8").read() == stamp:
-        return True
     try:
-        if source.startswith("_graphics/"):
-            with open(os.path.join(ingest_models.MODELS_DIR, source), "rb") as handle:
-                data = handle.read()
-        elif source.lower().split("?")[0].endswith(IMAGE_ENDINGS):
-            data = ingest_models.fetch_raw(source, timeout=60, as_bytes=True)
+        data = None
+        for name in THUMB_FILES if model.get("source_repo") else ():
+            address = f"https://raw.githubusercontent.com/{model['source_repo']}/{branch}/{name}"
+            data = ingest_models.fetch_raw(address, timeout=60, log_failures=False, as_bytes=True)
+            if data:
+                break
+        if data:
+            step, identity, box = "own", hashlib.sha256(data).hexdigest(), WHOLE_IMAGE
         else:
-            data = None
+            data, identity = _landing_bytes(model)
+            box = boxes.get(model["slug"])
+            step = "box" if box else "whole"
         if not data:
-            raise ValueError("no landing image that can be read")
-        image = Image.open(io.BytesIO(data)).convert("RGB")
-        thumb = image.crop(card_box(image.size, box)).resize(THUMB_SIZE, Image.LANCZOS)
+            raise ValueError("no card picture or landing image that can be read")
+        stamp = json.dumps([step, identity, box, THUMB_SIZE, SHARE_SIZE])
+        if os.path.exists(out_path) and os.path.exists(share_path) and os.path.exists(stamp_path) \
+                and open(stamp_path, encoding="utf-8").read() == stamp:
+            return True
+        image = _open_on_white(data)
+        if step == "whole":
+            picture = image
+            thumb = fit_whole(picture, THUMB_SIZE)
+        else:
+            picture = image.crop(card_box(image.size, box))
+            thumb = picture.resize(THUMB_SIZE, Image.LANCZOS)
         thumb.save(out_path, quality=THUMB_QUALITY, optimize=True)
+        fit_whole(picture, SHARE_SIZE).save(share_path, quality=THUMB_QUALITY, optimize=True)
         with open(stamp_path, "w", encoding="utf-8") as handle:
             handle.write(stamp)
         return True
@@ -524,6 +582,8 @@ def prepare(models: list[dict], scenes: dict, thumbs: set[str]) -> list[dict]:
         model["year"] = _year_of(model["publication"]["date"], model["slug"], model["date_published"])
         model["page"] = f"models/{model['slug']}.html"
         model["thumb"] = f"thumbs/{model['slug']}.jpg" if model["slug"] in thumbs else ""
+        shared = os.path.isfile(os.path.join(THUMBS_DIR, f"{model['slug']}_share.jpg"))
+        model["share_url"] = f"{SITE_URL}/thumbs/{model['slug']}_share.jpg" if model["thumb"] and shared else ""
         model["topics"] = sorted({tag.lower() for tag in model["tags"]})
         model["search_text"] = " ".join([model["title"], *names, *model["tags"]]).lower()
         model["software"] = [record for record in software if record.get("name")]
@@ -588,17 +648,54 @@ def write_page(environment: jinja2.Environment, out_dir: str, path: str, templat
         handle.write(text)
 
 
-def write_sitemap(out_dir: str, paths: list[str]) -> None:
+def _fingerprint(content) -> str:
+    """Returns a digest of JSON-serialisable content that changes when the content does."""
+    text = json.dumps(content, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def page_dates(fingerprints: dict[str, str]) -> dict[str, str]:
+    """Finds the day each page's content last changed.
+
+    The fingerprints of the previous build are kept in PAGE_DATES. A page keeps its date while
+    its fingerprint stays the same. A page that is new, or whose fingerprint differs, takes
+    today's date; so does every page when PAGE_DATES is missing.
+
+    Args:
+        fingerprints: Page path to a digest of the content the page shows.
+
+    Returns:
+        Page path to an ISO date.
+    """
+    saved = {}
+    if os.path.isfile(PAGE_DATES):
+        with open(PAGE_DATES, encoding="utf-8") as handle:
+            saved = json.load(handle)
+    today = datetime.date.today().isoformat()
+    kept = {}
+    for path, fingerprint in fingerprints.items():
+        entry = saved.get(path, {})
+        changed = entry.get("changed", today) if entry.get("fingerprint") == fingerprint else today
+        kept[path] = {"fingerprint": fingerprint, "changed": changed}
+    os.makedirs(BUILD_DIR, exist_ok=True)
+    with open(PAGE_DATES, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(kept, handle, indent=1)
+    return {path: entry["changed"] for path, entry in kept.items()}
+
+
+def write_sitemap(out_dir: str, dates: dict[str, str]) -> None:
     """Writes sitemap.xml and robots.txt.
 
     Args:
         out_dir: The site's output folder.
-        paths: Page paths inside the site.
+        dates: Page path inside the site to the ISO date its content last changed.
     """
     urlset = ElementTree.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
-    for path in paths:
+    for path, changed in dates.items():
         address = f"{SITE_URL}/{'' if path == 'index.html' else path.removesuffix('index.html')}"
-        ElementTree.SubElement(ElementTree.SubElement(urlset, "url"), "loc").text = address
+        url = ElementTree.SubElement(urlset, "url")
+        ElementTree.SubElement(url, "loc").text = address
+        ElementTree.SubElement(url, "lastmod").text = changed
     ElementTree.indent(urlset)
     ElementTree.ElementTree(urlset).write(os.path.join(out_dir, "sitemap.xml"), encoding="utf-8", xml_declaration=True)
     with open(os.path.join(out_dir, "robots.txt"), "w", encoding="utf-8", newline="\n") as handle:
@@ -623,6 +720,8 @@ def build(models: list[dict], scenes: dict, folders: dict[str, str], out_dir: st
         shutil.rmtree(out_dir)
     os.makedirs(out_dir)
     shutil.copytree(STATIC_DIR, os.path.join(out_dir, "static"))
+    # Some crawlers ask for /favicon.ico without reading the page that names the icon.
+    shutil.move(os.path.join(out_dir, "static", "favicon.ico"), os.path.join(out_dir, "favicon.ico"))
     volumes = os.path.join(out_dir, "static", "volumes")
     for slug, folder in folders.items():
         os.makedirs(os.path.join(volumes, slug))
@@ -664,10 +763,24 @@ def build(models: list[dict], scenes: dict, folders: dict[str, str], out_dir: st
     # An address the previous site used, kept so old links and bookmarks still arrive.
     write_page(environment, out_dir, "contact.html", "redirect.html", here="", target="team.html")
 
-    pages = ["index.html", "models/index.html", *[model["page"] for model in models],
-             "news/index.html", "about.html", "team.html"]
-    write_sitemap(out_dir, pages)
-    return pages
+    def layout(name: str) -> str:
+        return environment.loader.get_source(environment, name)[0]
+
+    def cards(shown: list[dict]) -> list:
+        return [[model["slug"], model["title"], model["names"], model["doi"]] for model in shown]
+
+    # A page's fingerprint covers what it tells a reader: a model page its record, a page of
+    # cards the cards and its own text, and any other page its own text.
+    fingerprints = {
+        "index.html": _fingerprint([layout("home.html"), cards(models)]),
+        "models/index.html": _fingerprint([layout("models.html"), cards(models)]),
+        **{model["page"]: _fingerprint(model) for model in models},
+        "news/index.html": _fingerprint([layout("news.html"), cards(models[:LATEST_ON_NEWS])]),
+        "about.html": _fingerprint(layout("about.html")),
+        "team.html": _fingerprint(layout("team.html")),
+    }
+    write_sitemap(out_dir, page_dates(fingerprints))
+    return list(fingerprints)
 
 
 class _PageReader(html.parser.HTMLParser):
@@ -683,6 +796,7 @@ class _PageReader(html.parser.HTMLParser):
         self.heading = ""
         self.jsonld = ""
         self.scene = ""
+        self.share_images: list[str] = []
         self._inside = ""
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
@@ -697,6 +811,8 @@ class _PageReader(html.parser.HTMLParser):
             self.slides += 1
         if values.get("data-scene"):
             self.scene = values["data-scene"]
+        if tag == "meta" and values.get("property") == "og:image":
+            self.share_images.append(values.get("content") or "")
         if tag in ("title", "h1"):
             self._inside = tag
         elif tag == "script" and values.get("type") == "application/ld+json":
@@ -787,6 +903,12 @@ def check(out_dir: str, models: list[dict], scenes: dict, pages: list[str], n_ex
                 target = os.path.join(target, "index.html")
             if not os.path.isfile(target):
                 problems.append(f"{path}: {address} points at nothing")
+        if path in pages and len(page.share_images) != 1:
+            problems.append(f"{path}: {len(page.share_images)} sharing pictures, expected 1")
+        for address in page.share_images:
+            if address.startswith(SITE_URL + "/") and \
+                    not os.path.isfile(os.path.join(out_dir, *address[len(SITE_URL) + 1:].split("/"))):
+                problems.append(f"{path}: sharing picture {address} has no file")
 
     for name, path in sorted(unstyled.items()):
         problems.append(f"{path}: class \"{name}\" has no rule in the stylesheets")
@@ -820,6 +942,16 @@ def check(out_dir: str, models: list[dict], scenes: dict, pages: list[str], n_ex
             problems.append(f"sitemap: {address} has no file")
     if len(locations) != len(pages):
         problems.append(f"sitemap lists {len(locations)} pages, expected {len(pages)}")
+    changed = [node.text for node in ElementTree.parse(os.path.join(out_dir, "sitemap.xml")).iter()
+               if node.tag.endswith("lastmod")]
+    if len(changed) != len(locations):
+        problems.append(f"sitemap has {len(changed)} dates for {len(locations)} pages")
+    for text in changed:
+        try:
+            if datetime.date.fromisoformat(text) > datetime.date.today():
+                problems.append(f"sitemap: date {text} is in the future")
+        except ValueError:
+            problems.append(f"sitemap: {text} is not a date")
 
     print(f"check: {listing.cards} cards, {home.slides} slides, {len(written)} pages, {n_addresses} local addresses, "
           f"{len(locations)} sitemap entries, {sum(1 for m in models if m['has_viewer'])} viewer pages")
@@ -879,7 +1011,10 @@ def main() -> int:
         thumbs = {model["slug"] for model in models
                   if os.path.isfile(os.path.join(THUMBS_DIR, f"{model['slug']}.jpg"))}
     else:
-        thumbs = {model["slug"] for model in models if make_thumbnail(model, boxes)}
+        branches = {entry["repo"]: entry.get("branch", "main")
+                    for entry in ingest_models.parse_registry(ingest_models.REGISTRY_PATH)}
+        thumbs = {model["slug"] for model in models
+                  if make_thumbnail(model, boxes, branches.get(model["source_repo"], "main"))}
 
     models = prepare(models, scenes, thumbs)
     for slug in sorted(set(scenes) - {model["slug"] for model in models}):

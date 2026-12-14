@@ -4,10 +4,17 @@
 {% block title %}{{ m.title }} — {{ site.name }}{% endblock %}
 {% block description %}{{ m.summary }}{% endblock %}
 
-{% block head_extra %}
-{% if m.image_url %}
-<meta property="og:image" content="{{ m.image_url }}">
+{% block share_image %}
+{% if m.share_url %}
+<meta property="og:image" content="{{ m.share_url }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ m.title }}">
+{% else %}
+{{ super() }}
 {% endif %}
+{% endblock %}
+{% block head_extra %}
 {% if m.doi %}
 <meta name="citation_doi" content="{{ m.doi }}">
 {% endif %}

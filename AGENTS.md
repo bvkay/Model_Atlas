@@ -26,7 +26,7 @@
 | `static/site.css`, `static/site.js` | Site styles and behaviour (home page carousel, models page search, tabs, copy citation) |
 | `static/viewer/`, `static/viewer.css`, `static/volumes/` | The model viewer and its data |
 | `_registry.yml` | Model registry — the only file to edit when adding a model |
-| `_thumbs.json` | Optional per-model crop box for card thumbnails |
+| `_thumbs.json` | Optional per-model crop box for card thumbnails; see "Card pictures" |
 | `tools/` | Scripts that make viewing copies for the viewer; not part of the site build |
 | `deploy/` | Runs the site on a server: builder image, Compose file, Caddy config, `publish.py` (build and put on show), `update.sh` and its systemd timer. Documented in `deploy/README.md` |
 
@@ -72,10 +72,24 @@ file. The build saves them in `_build/viewer/{slug}/`, copies them to
   `<folder>/{slug}/.website_material/viewer/`. Use it to try files before uploading them.
 - The files are made with the scripts in `tools/` from the model's published data.
 
+## Card pictures
+
+A model's card picture is the first of these it has:
+
+1. `.website_material/graphics/thumbnail.png` (or `.jpg`) in its repository. Use 16:10, at least
+   800 x 500 pixels; another shape is trimmed about its centre.
+2. The crop of its landing image given by its box in `_thumbs.json`: left, top, right and bottom
+   as fractions of the image.
+3. Its whole landing image, on white.
+
+The build writes `thumbs/{slug}.jpg` (800 x 500) for the card and `thumbs/{slug}_share.jpg`
+(1200 x 630, the same picture on white) for link cards when the model's page is shared. Pages
+without a picture of their own share `static/share.png`.
+
 ## Generated files (all gitignored, never commit)
 
 - `_site/`
-- `_build/` (saved model records, thumbnails)
+- `_build/` (saved model records, thumbnails, and `page_dates.json`: the day each page's content last changed, for the sitemap)
 - `models/_graphics/` (PNGs converted from PDF graphics)
 
 ## Data source

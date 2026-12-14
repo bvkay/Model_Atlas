@@ -14,8 +14,17 @@
 <meta property="og:url" content="{{ canonical }}">
 <meta property="og:title" content="{{ self.title() }}">
 <meta property="og:description" content="{{ self.description() }}">
+{% block share_image %}
+<meta property="og:image" content="{{ site.url }}/static/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ site.name }} — {{ site.tagline }}">
+{% endblock %}
+<meta name="twitter:card" content="summary_large_image">
 {% block head_extra %}{% endblock %}
+<link rel="icon" href="{{ root }}favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" href="{{ root }}static/logos/auscope-icon-colour.png">
+<link rel="apple-touch-icon" href="{{ root }}static/logos/apple-touch-icon.png">
 <link rel="sitemap" type="application/xml" href="{{ root }}sitemap.xml">
 <link rel="stylesheet" href="{{ root }}static/site.css?v={{ site.assets }}">
 <script>
