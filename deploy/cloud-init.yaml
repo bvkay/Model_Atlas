@@ -1,0 +1,35 @@
+#cloud-config
+#
+# First-boot setup of a server for the website, for Ubuntu 24.04. Paste into the instance's
+# "Configuration" (user data) box when launching it, after replacing REPOSITORY_URL below with
+# the HTTPS address of this repository. deploy/README.md lists the same steps for doing by hand.
+#
+# After the first boot the server builds and serves the site over plain HTTP, marked as a
+# preview. Edit /opt/mate-website/deploy/.env to change that.
+
+package_update: true
+package_upgrade: true
+packages:
+  - git
+  - docker.io
+  - docker-compose-v2
+  - unattended-upgrades
+
+write_files:
+  # Security updates are installed daily by unattended-upgrades. This lets it restart the server
+  # when an update needs that, at 18:00 UTC.
+  - path: /etc/apt/apt.conf.d/52mate-reboot
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "18:00";
+
+runcmd:
+  # The account that owns the repository and the built site, and runs the builder.
+  - useradd --system --create-home --home-dir /home/mate --shell /usr/sbin/nologin --groups docker mate
+  - install --directory --owner mate --group mate /opt/mate-website /srv/mate
+  - sudo -u mate git clone REPOSITORY_URL /opt/mate-website
+  - sudo -u mate cp /opt/mate-website/deploy/env.example /opt/mate-website/deploy/.env
+  - cp /opt/mate-website/deploy/systemd/mate-update.service /opt/mate-website/deploy/systemd/mate-update.timer /etc/systemd/system/
+  - systemctl daemon-reload
+  - systemctl enable --now docker.service mate-update.timer
+  - systemctl start --no-block mate-update.service

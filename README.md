@@ -68,6 +68,7 @@ next nightly build.
 | `images/` | Pictures used by About and Team |
 | `tools/` | Scripts that make a model's viewing copy for the viewer |
 | `scripts/` | The build |
+| `deploy/` | Running the site on a server with Docker; see `deploy/README.md` |
 
 Wording on News, About and Team is edited in their templates.
 
@@ -94,6 +95,12 @@ request from the Actions tab.
 
 It needs one setting, made once: repository Settings > Pages > Source set to "GitHub Actions".
 No secrets are needed.
+
+### On a server
+
+`deploy/` runs the site on one Linux server: it builds the site there, serves it with HTTPS, and
+rebuilds it every hour if this repository or a model repository has changed. `deploy/README.md`
+has the set-up steps and everyday commands.
 
 ## Looking after the site
 

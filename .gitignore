@@ -13,3 +13,7 @@ _site/
 # Python caches
 __pycache__/
 *.pyc
+
+# Server settings and the update lock; see deploy/README.md
+/deploy/.env
+/deploy/.update.lock

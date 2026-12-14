@@ -1,14 +1,13 @@
 """Builds the M@TE website as plain HTML from the models' RO-Crates.
 
 Usage (needs requests, PyYAML, Jinja2 and Pillow):
-    python scripts/build_site.py [--offline] [--preview] [--extra records.json]
+    python scripts/build_site.py [--offline] [--preview] [--local-media] [--extra records.json]
                                  [--viewer folder] [--out _site]
 
 Each model in _registry.yml is read from its repository's ro-crate-metadata.json by the functions
 in ingest_models.py, then written as a page from the templates in templates/. The home page, the
-models page, News,
-About, Team, a sitemap and robots.txt are written beside them, and static/ and images/ are copied
-in.
+models page, News, About, Team, a sitemap and robots.txt are written beside them, and static/ and
+images/ are copied in.
 
 A model gets the model viewer if its repository holds .website_material/viewer/scene.json. That
 file is the model's scene (fields, saved views, sites, fit) and names the other files in the same
@@ -23,6 +22,10 @@ for trying viewer files before they are uploaded.
 
 --offline reuses the model records, thumbnails and viewer files saved by the last run in _build/,
 so pages can be rebuilt without the network.
+
+--local-media copies each model's figures and animation into the site, so pages load them from
+the site itself and not from the model's repository. A file that cannot be fetched keeps its
+address in the repository.
 
 --preview marks every page as a copy for discussion: a notice at the top says it is not the
 M@TE website, and search engines are asked not to index it. Use it for any copy published
@@ -57,6 +60,7 @@ import xml.etree.ElementTree as ElementTree
 
 import jinja2
 from PIL import Image
+import requests
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
@@ -88,6 +92,14 @@ VIEWER_CACHE = os.path.join(BUILD_DIR, "viewer")
 VIEWER_FILE_NAME = re.compile(r"[A-Za-z0-9][\w.-]*")
 """What a file named by a scene may be called: a plain name, in no folder."""
 VIEWER_TIMEOUT = 120
+MEDIA_ROLES = {"landing_image_url": "landing", "model_setup_image_url": "setup",
+               "graphic_abstract_url": "abstract", "animation_url": "animation"}
+"""Record fields that hold a figure or animation address, and the name each is saved under."""
+MEDIA_ENDINGS = {"image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp",
+                 "image/svg+xml": ".svg", "video/mp4": ".mp4", "video/webm": ".webm",
+                 "video/quicktime": ".mov"}
+"""File ending by content type, for an address that carries none."""
+MEDIA_TIMEOUT = 120
 
 THUMB_SIZE = (800, 500)
 THUMB_QUALITY = 84
@@ -235,6 +247,60 @@ def read_scene(folder: str) -> dict:
         if not os.path.isfile(os.path.join(folder, name)):
             raise ValueError(f"{name} is missing")
     return scene
+
+
+def localise_media(model: dict) -> int:
+    """Copies a model's figures and animation beside the model pages and points the record at them.
+
+    Each file is saved as models/_graphics/{slug}_{role}{ending}, with the address and ETag it
+    came from in a ".from" file beside it, so a later run fetches it again only if it has
+    changed. A file that cannot be fetched is reported and keeps its address in the repository.
+
+    Args:
+        model: The model record; its media fields are changed in place.
+
+    Returns:
+        How many of the model's files are now local.
+    """
+    folder = os.path.join(ingest_models.MODELS_DIR, "_graphics")
+    os.makedirs(folder, exist_ok=True)
+    done = 0
+    for key, role in MEDIA_ROLES.items():
+        url = model.get(key) or ""
+        if not url.startswith("http"):
+            continue
+        stem = f"{model['slug']}_{role}"
+        stamp_path = os.path.join(folder, f"{stem}.from")
+        stamp = {}
+        if os.path.isfile(stamp_path):
+            with open(stamp_path, encoding="utf-8") as handle:
+                stamp = json.load(handle)
+        have = stamp.get("url") == url and os.path.isfile(os.path.join(folder, stamp.get("name", "")))
+        headers = {"If-None-Match": stamp["etag"]} if have and stamp.get("etag") else {}
+        try:
+            response = requests.get(url, headers=headers, timeout=MEDIA_TIMEOUT)
+            if response.status_code == 304:
+                name = stamp["name"]
+            else:
+                response.raise_for_status()
+                ending = os.path.splitext(url.split("?")[0])[1].lower()
+                if not re.fullmatch(r"\.[a-z0-9]{2,5}", ending):
+                    ending = MEDIA_ENDINGS.get(response.headers.get("Content-Type", "").split(";")[0].strip())
+                if not ending:
+                    raise ValueError(f"unknown file type {response.headers.get('Content-Type')!r}")
+                if ending == ".pdf":
+                    raise ValueError("a PDF cannot be shown as a picture")
+                name = stem + ending
+                with open(os.path.join(folder, name), "wb") as handle:
+                    handle.write(response.content)
+                with open(stamp_path, "w", encoding="utf-8") as handle:
+                    json.dump({"url": url, "etag": response.headers.get("ETag", ""), "name": name}, handle)
+        except (requests.RequestException, ValueError, OSError) as error:
+            print(f"  warning: {model['slug']} {role} stays at its repository address: {error}", file=sys.stderr)
+            continue
+        model[key] = f"_graphics/{name}"
+        done += 1
+    return done
 
 
 def fetch_viewer(entry: dict) -> bool:
@@ -433,8 +499,8 @@ def dataset_jsonld(model: dict) -> dict:
         data["distribution"] = [{"@type": "DataDownload", "contentUrl": model["dataset_nci_url"]}]
     if model["funders"]:
         data["funder"] = [{"@type": "Organization", "name": funder["name"]} for funder in model["funders"]]
-    if model["landing_image_url"].startswith("http"):
-        data["image"] = model["landing_image_url"]
+    if model["image_url"]:
+        data["image"] = model["image_url"]
     return data
 
 
@@ -462,6 +528,8 @@ def prepare(models: list[dict], scenes: dict, thumbs: set[str]) -> list[dict]:
         model["software"] = [record for record in software if record.get("name")]
         model["has_viewer"] = model["slug"] in scenes
         model["summary"] = summarise(model["description"] or model["abstract"])
+        landing = model["landing_image_url"]
+        model["image_url"] = f"{SITE_URL}/models/{landing}" if landing.startswith("_graphics/") else landing
         model["repo_url"] = f"https://github.com/{model['source_repo']}" if model["source_repo"] else ""
         model["jsonld"] = json.dumps(dataset_jsonld(model), ensure_ascii=False, indent=1).replace("</", "<\\/")
     return sorted(models, key=lambda m: (m["year"] or 0, m["date_published"]), reverse=True)
@@ -546,7 +614,8 @@ def build(models: list[dict], scenes: dict, folders: dict[str, str], out_dir: st
         shutil.copytree(THUMBS_DIR, os.path.join(out_dir, "thumbs"), ignore=shutil.ignore_patterns("*.from"))
     graphics = os.path.join(ingest_models.MODELS_DIR, "_graphics")
     if os.path.isdir(graphics):
-        shutil.copytree(graphics, os.path.join(out_dir, "models", "_graphics"))
+        shutil.copytree(graphics, os.path.join(out_dir, "models", "_graphics"),
+                        ignore=shutil.ignore_patterns("*.from"))
 
     topics: dict[str, int] = {}
     for model in models:
@@ -747,6 +816,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--offline", action="store_true", help="reuse the records saved by the last run")
     parser.add_argument("--preview", action="store_true", help="mark the pages as a copy for discussion")
+    parser.add_argument("--local-media", action="store_true", help="copy figures and animations into the site")
     parser.add_argument("--extra", help="JSON file of further model records, for a preview copy")
     parser.add_argument("--viewer", help="folder of local model repository copies holding viewer files")
     parser.add_argument("--out", default=os.path.join(REPO_ROOT, "_site"), help="output folder")
@@ -758,6 +828,9 @@ def main() -> int:
             models = json.load(handle)
     else:
         models = fetch_models()
+        if args.local_media:
+            copied = sum(localise_media(model) for model in models)
+            print(f"local media: {copied} figures and animations")
         with open(MODELS_CACHE, "w", encoding="utf-8") as handle:
             json.dump(models, handle, ensure_ascii=False, indent=1)
 

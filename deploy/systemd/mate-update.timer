@@ -1,0 +1,13 @@
+# Starts mate-update.service every hour, and once shortly after the server starts.
+
+[Unit]
+Description=Hourly update of the M@TE website
+
+[Timer]
+OnBootSec=2min
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

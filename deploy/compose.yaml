@@ -1,0 +1,47 @@
+# The website on one server: a web server that is always up, and a builder that update.sh runs.
+#
+# Settings are read from .env in this folder; env.example lists them.
+#
+#   web      Serves ${SITE_ROOT}/current. With a host name in SITE_ADDRESS it obtains and renews
+#            its own HTTPS certificate, kept in the caddy_data volume.
+#   builder  Runs deploy/publish.py once and exits. It is in the "build" profile, so
+#            "docker compose up" does not start it.
+
+services:
+  web:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${SITE_ROOT:-/srv/mate}:/srv/mate:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  builder:
+    build: .
+    profiles: ["build"]
+    # The host user who owns the repository and SITE_ROOT, so files written there are theirs.
+    user: "${BUILD_UID:-1000}:${BUILD_GID:-1000}"
+    environment:
+      SITE_ROOT: /srv/mate
+      SITE_COMMIT: ${SITE_COMMIT:-}
+      BUILD_FLAGS: ${BUILD_FLAGS:-}
+      NOTIFY_URL: ${NOTIFY_URL:-}
+    volumes:
+      - ..:/repo
+      - ${SITE_ROOT:-/srv/mate}:/srv/mate
+
+volumes:
+  caddy_data:
+  caddy_config:

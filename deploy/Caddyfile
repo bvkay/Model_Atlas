@@ -1,0 +1,34 @@
+# Web server for the built site. SITE_ADDRESS comes from deploy/.env:
+#   a host name, such as mate.example.org   HTTPS, with a certificate obtained automatically
+#   :80                                     plain HTTP on any name, for use before a name exists
+
+{$SITE_ADDRESS} {
+	root * /srv/mate/current
+	encode zstd gzip
+
+	# Model records give a model's address as /models/<name>/; the page is /models/<name>.html.
+	@modelfolder path_regexp model ^/models/([^/._][^/]*)/$
+	redir @modelfolder /models/{re.model.1}.html permanent
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	# Pages are checked with the server on every visit, so a new release shows at once. Other
+	# files may be reused by the browser for an hour.
+	@files path /static/* /thumbs/* /images/* /models/_graphics/*
+	header @files Cache-Control "public, max-age=3600"
+	@pages not path /static/* /thumbs/* /images/* /models/_graphics/*
+	header @pages Cache-Control "no-cache"
+
+	file_server
+
+	handle_errors {
+		respond "{err.status_code} {err.status_text}"
+	}
+
+	log
+}

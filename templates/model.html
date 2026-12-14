@@ -5,8 +5,8 @@
 {% block description %}{{ m.summary }}{% endblock %}
 
 {% block head_extra %}
-{% if m.landing_image_url.startswith('http') %}
-<meta property="og:image" content="{{ m.landing_image_url }}">
+{% if m.image_url %}
+<meta property="og:image" content="{{ m.image_url }}">
 {% endif %}
 {% if m.doi %}
 <meta name="citation_doi" content="{{ m.doi }}">

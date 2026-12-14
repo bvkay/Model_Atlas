@@ -28,6 +28,7 @@
 | `_registry.yml` | Model registry — the only file to edit when adding a model |
 | `_thumbs.json` | Optional per-model crop box for card thumbnails |
 | `tools/` | Scripts that make viewing copies for the viewer; not part of the site build |
+| `deploy/` | Runs the site on a server: builder image, Compose file, Caddy config, `publish.py` (build and put on show), `update.sh` and its systemd timer. Documented in `deploy/README.md` |
 
 ## How pages are made
 

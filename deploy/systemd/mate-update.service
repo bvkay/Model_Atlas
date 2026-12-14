@@ -1,0 +1,16 @@
+# Runs deploy/update.sh once. Started by mate-update.timer, or by hand with
+# "systemctl start mate-update.service". Output goes to the journal:
+# "journalctl -u mate-update.service".
+
+[Unit]
+Description=Bring the M@TE website up to date
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=mate
+WorkingDirectory=/opt/mate-website
+ExecStart=/opt/mate-website/deploy/update.sh
+TimeoutStartSec=30min
