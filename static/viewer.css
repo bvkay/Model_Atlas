@@ -3,6 +3,11 @@
 .app { display: grid; grid-template-columns: 300px minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-top: 18px; }
 .app:fullscreen { border: 0; border-radius: 0; height: 100vh; }
 .app:fullscreen #view { height: 100vh; }
+/* The same, for a browser with no full screen for part of a page: the viewer is laid over the
+   whole window and the page behind it does not scroll. viewer3d.js sets both classes. */
+.app.fills-window { position: fixed; inset: 0; z-index: 60; margin: 0; border: 0; border-radius: 0; height: 100dvh; overflow: hidden; }
+.app.fills-window #view { height: 100dvh; }
+.viewer-fills-window { overflow: hidden; }
 .app [hidden] { display: none !important; }
 
 .cp { border-right: 1px solid var(--line); display: flex; flex-direction: column; font-size: 13.5px; min-height: 0; }
@@ -107,6 +112,17 @@
 .fit-tip { position: fixed; z-index: 50; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 5px; box-shadow: var(--shadow); padding: 5px 9px; font-size: 12.5px; line-height: 1.4; color: var(--text); white-space: nowrap; }
 .fit-tip b { font-family: var(--mono); }
 @media (max-width: 860px) { .fit-grid { grid-template-columns: 1fr; } }
+/* Phones: the figures are an even two-column grid, and chart text is enlarged because the
+   charts are drawn 460 units wide and scaled down to fit. */
+@media (max-width: 560px) {
+  .fit-head { flex-wrap: wrap; }
+  .fit-stats { display: grid; grid-template-columns: 1fr 1fr; }
+  .fit-stats div { min-width: 0; padding: 8px 10px; }
+  .fit-stats div:has(.fit-floors) { grid-column: 1 / -1; }
+  .fit-key i { width: 110px; }
+  .fit svg text { font-size: 16px; }
+  .fit svg { overflow: visible; }   /* enlarged labels at a chart's edge are not cut off */
+}
 
 /* the record below the viewer */
 .rec img, .rec video { max-width: 100%; height: auto; border-radius: 6px; margin: 8px 0; }
@@ -114,8 +130,32 @@
 .rec pre.rec { font: 400 12.5px/1.5 var(--mono); white-space: pre-wrap; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin: 0 0 10px; overflow-x: auto; }
 .rec blockquote { margin: 0; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; font: 400 12.5px/1.5 var(--mono); }
 .rec a { overflow-wrap: anywhere; }
-@media (max-width: 860px) {
-  .app { grid-template-columns: 1fr; }
-  .cp { border-right: 0; border-top: 1px solid var(--line); order: 2; }
-  #view { height: 400px; }
+/* The button that opens the control panel on a narrow screen. */
+.cp-toggle { display: none; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--heading); font: 600 14px var(--sans); cursor: pointer; }
+.cp-toggle .bars { display: grid; gap: 4px; width: 18px; }
+.cp-toggle .bars span { height: 2px; border-radius: 1px; background: currentColor; }
+.cp-toggle[aria-expanded="true"] { background: var(--accent); color: var(--accent-ink); }
+
+/* Phones and upright tablets: the picture takes the full width. The control panel is a sheet
+   over the bottom of the window, opened by the button above, so the picture stays in view
+   while a control is changed. The button stays under the site header while the viewer is on
+   screen. */
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; overflow: visible; }
+  .cp-toggle { display: flex; position: sticky; top: 52px; z-index: 20; scroll-margin-top: 52px; }
+  .cp { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-height: 44vh; overflow-y: auto; border-right: 0; border-top: 1px solid var(--line); background: var(--surface); box-shadow: 0 -4px 16px rgba(35, 31, 32, .2); }
+  .app.cp-open .cp { display: flex; }
+  .cp .pane { overflow-y: visible; }
+  #view { height: min(400px, 42vh); }
+  /* In full screen the picture takes the window below the Controls bar. */
+  .app:fullscreen #view, .app.fills-window #view { height: calc(100dvh - 44px); }
+  .app:fullscreen .cp-toggle, .app.fills-window .cp-toggle { top: 0; }   /* no site header above it */
+  .app.fills-window { overflow: hidden; }
+  /* Nothing in the picture may widen the page now that .app no longer clips. */
+  .sec, .v3d { overflow: hidden; }
+}
+/* Phones: the 2D panels' legends are narrower, so title and legend fit on one line. */
+@media (max-width: 560px) {
+  .sec-panel figcaption { padding-left: 44px; padding-right: 12px; }
+  .sec-legend .ramp, .sec-legend .ticks { width: 140px; }
 }

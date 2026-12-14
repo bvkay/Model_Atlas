@@ -1,5 +1,7 @@
 {# The model viewer: control panel, picture and, for inversions, the model fit panel. #}
   <div class="app" id="app" data-scene="{{ m.slug }}">
+    {# Shown on a narrow screen only, where it opens the control panel as a sheet (site.js). #}
+    <button class="cp-toggle" id="cp-toggle" type="button" aria-expanded="false"><span class="bars"><span></span><span></span><span></span></span><span>Controls</span></button>
     <aside class="cp" aria-label="Viewer controls">
       <div class="cp-data">
         <div class="grp" id="preset-row"><span class="label">Author's views</span><select id="preset" aria-label="Author's views"></select></div>

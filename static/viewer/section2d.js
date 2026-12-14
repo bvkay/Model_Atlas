@@ -362,7 +362,8 @@ window.MATESection = (() => {
         this.side_.querySelector('.sec-fields').append(panel.controls);
         this.main_.querySelector('.sec-panels').append(panel.figure);
       });
-      [...mount.children].forEach((child) => { child.hidden = true; });
+      // The 3D viewer's parts are put away; the button that opens the controls serves both.
+      [...mount.children].forEach((child) => { child.hidden = !child.classList.contains('cp-toggle'); });
       mount.append(this.side_, this.main_);
       this.bind_();
     }

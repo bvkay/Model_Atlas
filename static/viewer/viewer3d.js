@@ -1417,14 +1417,23 @@
         });
       });
 
-      // Full screen takes the whole viewer, control panel included.
+      // Full screen takes the whole viewer, control panel included. A browser that cannot put
+      // part of a page in full screen (Safari on an iPhone) has the viewer fill the window
+      // instead, over the rest of the page.
+      const app = $('app');
+      const canFullScreen = Boolean(document.fullscreenEnabled && app.requestFullscreen);
+      const label = (isFull) => { $('full').textContent = isFull ? 'Exit full screen' : 'Full screen'; };
       on(['full'], 'click', () => {
-        if (document.fullscreenElement) document.exitFullscreen();
-        else $('app').requestFullscreen();
+        if (canFullScreen) {
+          if (document.fullscreenElement) document.exitFullscreen();
+          else app.requestFullscreen();
+          return;
+        }
+        const fills = app.classList.toggle('fills-window');
+        document.documentElement.classList.toggle('viewer-fills-window', fills);
+        label(fills);
       });
-      document.addEventListener('fullscreenchange', () => {
-        $('full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
-      });
+      document.addEventListener('fullscreenchange', () => label(Boolean(document.fullscreenElement)));
     }
 
     /**

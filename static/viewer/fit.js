@@ -539,7 +539,7 @@ window.MATEFit = (() => {
       });
 
       $('fit-legend').innerHTML = series.map((s) =>
-        `<span><i class="dot${s.second ? ' sq' : ''}" style="background:${s.colour}"></i>${COMPONENT_NAME[s.component]} observed, with error</span>` +
+        `<span><i class="dot${s.second ? ' sq' : ''}" style="background:${s.colour}"></i>${COMPONENT_NAME[s.component]} observed</span>` +
         `<span><i class="ln" style="background:${s.colour}"></i>${COMPONENT_NAME[s.component]} predicted</span>`).join('');
       $('fit-title').textContent = `Site ${this.label_(this.chosen_)}`;
       $('fit-chips').innerHTML = [['total', 'All'], ['zxx', 'Zxx'], ['zxy', 'Zxy'], ['zyx', 'Zyx'], ['zyy', 'Zyy']]

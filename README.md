@@ -127,8 +127,6 @@ Warnings do not stop the build. "DOI does not resolve" shows that model as "Not 
 | Dependency | Used for | If it goes away |
 |------------|----------|-----------------|
 | `raw.githubusercontent.com` | Reading model repositories at build time | The build fails; the site stays as it was |
-| vtk.js from `unpkg.com`, version fixed in `templates/model.html` | Drawing the model viewer | Viewers stop drawing; copy the file into `static/` and change the address |
-| Libre Franklin font from Google Fonts (first line of `static/site.css`) | Text | The browser's own font is used |
 | `doi.org` | Checking DOIs at build time | DOIs show as "Not verified" |
 
 **Changing things.** The front end is plain HTML, CSS and JavaScript with no build tools: edit

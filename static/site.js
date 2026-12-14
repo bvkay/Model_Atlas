@@ -1,7 +1,8 @@
 /**
- * @fileoverview Behaviour shared by the site's pages: the header menu on narrow screens, the
- * carousel on the home page, the search on the models page, and the text tabs and citation button on a model page. Every page works
- * without it: the home page carousel is then a row to scroll by hand, the models page is a
+ * @fileoverview Behaviour shared by the site's pages: the preview notice's close button, the
+ * header menu on narrow screens, the carousel on the home page, the search on the models page,
+ * and on a model page the text tabs, the citation button and the button that opens the viewer's
+ * controls on a narrow screen. Every page works without it: the home page carousel is then a row to scroll by hand, the models page is a
  * plain list of all models, and a model page shows its first tab.
  */
 (() => {
@@ -19,6 +20,23 @@
    * @return {?HTMLElement} The element, or null if this page has none.
    */
   const $ = (id) => document.getElementById(id);
+
+  /**
+   * Runs the close button of a preview copy's notice. Closing is remembered for the browser
+   * session, so the notice stays away on the pages visited next.
+   */
+  const startPreviewNote = () => {
+    const button = $('preview-close');
+    if (!button) return;
+    button.addEventListener('click', () => {
+      document.documentElement.classList.add('note-closed');
+      try {
+        sessionStorage.setItem('preview-note', 'closed');
+      } catch (error) {
+        // Storage is unavailable in some private windows; the notice is then closed per page.
+      }
+    });
+  };
 
   /**
    * Runs the header's menu button, which on a narrow screen opens the page links other than
@@ -170,6 +188,31 @@
     });
   };
 
+  /**
+   * Runs the "Controls" button of the model viewer. On a narrow screen the viewer's control
+   * panel is a sheet over the bottom of the window, opened and closed by this button. The sheet
+   * also closes on Escape and when the viewer is scrolled out of sight.
+   */
+  const startViewerControls = () => {
+    const button = $('cp-toggle');
+    const app = $('app');
+    if (!button || !app) return;
+    const setOpen = (open) => {
+      app.classList.toggle('cp-open', open);
+      button.setAttribute('aria-expanded', String(open));
+      button.lastElementChild.textContent = open ? 'Close controls' : 'Controls';
+      // Brings the picture to the top of the window, clear of the sheet.
+      if (open) button.scrollIntoView({block: 'start', behavior: 'smooth'});
+    };
+    button.addEventListener('click', () => setOpen(!app.classList.contains('cp-open')));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && app.classList.contains('cp-open')) setOpen(false);
+    });
+    new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting && app.classList.contains('cp-open')) setOpen(false);
+    }).observe(app);
+  };
+
   /** Copies the citation text when its button is pressed. */
   const startCitation = () => {
     const button = $('copy-cite');
@@ -190,9 +233,11 @@
     image.remove();
   }, true);
 
+  startPreviewNote();
   startMenu();
   startCarousel();
   startCatalogue();
   startTabs();
   startCitation();
+  startViewerControls();
 })();

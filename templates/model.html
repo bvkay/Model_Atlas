@@ -18,7 +18,7 @@
 
 {% block styles %}
 {% if m.has_viewer %}
-<link rel="stylesheet" href="{{ root }}static/viewer.css">
+<link rel="stylesheet" href="{{ root }}static/viewer.css?v={{ site.assets }}">
 {% endif %}
 {% endblock %}
 
@@ -180,10 +180,10 @@
 
 {% block scripts %}
 {% if m.has_viewer %}
-<script src="https://unpkg.com/vtk.js@34.16.3/vtk.js"></script>
-<script src="{{ root }}static/viewer/viewkit.js"></script>
-<script src="{{ root }}static/viewer/fit.js"></script>
-<script src="{{ root }}static/viewer/section2d.js"></script>
-<script src="{{ root }}static/viewer/viewer3d.js"></script>
+<script src="{{ root }}static/vendor/vtk.js"></script>
+<script src="{{ root }}static/viewer/viewkit.js?v={{ site.assets }}"></script>
+<script src="{{ root }}static/viewer/fit.js?v={{ site.assets }}"></script>
+<script src="{{ root }}static/viewer/section2d.js?v={{ site.assets }}"></script>
+<script src="{{ root }}static/viewer/viewer3d.js?v={{ site.assets }}"></script>
 {% endif %}
 {% endblock %}

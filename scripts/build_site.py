@@ -48,6 +48,7 @@ Checks, from the files written to the output folder:
 """
 import argparse
 import datetime
+import hashlib
 import html.parser
 import io
 import json
@@ -535,6 +536,26 @@ def prepare(models: list[dict], scenes: dict, thumbs: set[str]) -> list[dict]:
     return sorted(models, key=lambda m: (m["year"] or 0, m["date_published"]), reverse=True)
 
 
+def assets_version() -> str:
+    """Makes a short stamp of the site's stylesheets and scripts.
+
+    Pages add it to the address of each of those files, so a browser that kept an older copy
+    fetches the file again once it has changed, and not before.
+
+    Returns:
+        Eight hexadecimal digits that change whenever a .css or .js file under static/ changes,
+        other than those in static/vendor/, whose addresses carry no stamp.
+    """
+    digest = hashlib.sha256()
+    for folder, folders, names in os.walk(STATIC_DIR):
+        folders[:] = sorted(name for name in folders if name not in ("vendor", "volumes"))
+        for name in sorted(names):
+            if name.endswith((".css", ".js")):
+                with open(os.path.join(folder, name), "rb") as handle:
+                    digest.update(handle.read())
+    return digest.hexdigest()[:8]
+
+
 def make_environment() -> jinja2.Environment:
     """Builds the template environment, with HTML escaping on."""
     environment = jinja2.Environment(
@@ -624,7 +645,7 @@ def build(models: list[dict], scenes: dict, folders: dict[str, str], out_dir: st
     years = [model["year"] for model in models if model["year"]]
     site = {
         "url": SITE_URL, "host": SITE_URL.split("//")[1], "name": SITE_NAME, "tagline": SITE_TAGLINE, "description": SITE_DESCRIPTION,
-        "submit_url": SUBMIT_URL, "analytics_id": ANALYTICS_ID, "preview": preview, "n_models": len(models),
+        "submit_url": SUBMIT_URL, "analytics_id": ANALYTICS_ID, "preview": preview, "assets": assets_version(), "n_models": len(models),
         "n_people": len({name for model in models for name in model["names"]}),
         "n_topics": len(topics),
         "years": f"{min(years)}–{max(years)}" if years else "",
